@@ -27,6 +27,7 @@ const PRUEBAS = [
   ['privacidad-de-anuncios', 0, 0],
   ['jugar-contra-bots', 2, 0],
   ['modo-apuestas', 1, 0],
+  ['apuestas-pantallas', 1, 2],
   ['diseno-movil', 1, 0],
   ['un-solo-acento', 1, 0],
   ['contraste-del-texto', 2, 0],
