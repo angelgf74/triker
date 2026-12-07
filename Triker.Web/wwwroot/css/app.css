@@ -1544,7 +1544,11 @@ body.colorblind .hmc-cb { display: block; }
 .apuestas-aviso { font-size: 0.9rem; color: #d5dee8; margin: 0; }
 
 .apuesta-controls { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-.apuesta-controls .btn-apuesta-principal { margin-top: 0; }
+/* Retirarse a la izquierda con su ancho y el dorado con el resto de la fila. */
+.apuesta-acciones { display: flex; gap: 1rem; width: 100%; max-width: 26rem; }
+.apuesta-controls .btn-apuesta-principal {
+    margin-top: 0; flex: 1 1 0; min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem;
+}
 .subida { display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-wrap: wrap; }
 .btn-paso {
     width: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; line-height: 1;
@@ -1553,8 +1557,8 @@ body.colorblind .hmc-cb { display: block; }
     min-width: 2.6rem; text-align: center; font-weight: 800; font-size: 1.05rem;
     color: var(--texto); font-variant-numeric: tabular-nums;
 }
-.btn-subir { padding-left: 1rem; padding-right: 1rem; }
-.btn-retirarse { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+.subida-etiqueta { font-size: 0.9rem; color: #d5dee8; margin-right: 0.2rem; }
+.btn-retirarse { flex: 0 0 auto; padding: 0.7rem 1rem; min-height: 48px; }
 
 .op-fichas {
     font-size: 0.8rem; font-weight: 700; color: var(--texto);

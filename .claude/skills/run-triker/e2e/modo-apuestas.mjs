@@ -67,22 +67,47 @@ try {
   await page.screenshot({ path: join(SHOTS, 'ap01-mesa.png'), fullPage: true });
 
   console.log('== C. Subir ==');
-  ok(limpio(await page.textContent('.subida-cantidad')) === '2', 'la subida empieza en la mínima (el ante)');
+  // Un solo botón que actúa: dice lo que hará según la subida elegida.
+  const principal = async () => limpio(await page.textContent('.btn-apuesta-principal'));
+  const yEnCero = (await page.locator('.btn-apuesta-principal').boundingBox()).y;
+  ok(limpio(await page.textContent('.subida-cantidad')) === '0', 'la subida empieza en 0: el botón de siempre no sube sin querer');
+  ok(await page.locator('.apuesta-controls button:not(.btn-paso)').count() === 1, 'solo hay un botón que envía (sin «Subir N» aparte ni «Retirarse»)');
+  await page.click('.btn-paso[aria-label="Subir más"]');
+  ok(limpio(await page.textContent('.subida-cantidad')) === '2', 'desde 0, «+» salta a la mínima (el ante)');
+  ok(await principal() === 'Subir 2', `y el botón pasa a «Subir 2» («${await principal()}»)`);
   await page.click('.btn-paso[aria-label="Subir más"]');
   ok(limpio(await page.textContent('.subida-cantidad')) === '4', '«+» sube de una mínima en una');
-  await page.click('.btn-subir');
+  await page.click('.btn-paso[aria-label="Subir menos"]');
+  await page.click('.btn-paso[aria-label="Subir menos"]');
+  ok(await principal() === 'Pasar', '«−» hasta 0 lo devuelve a «Pasar»');
+  ok(await page.locator('.btn-paso[aria-label="Subir menos"][disabled]').count() === 1, 'y en 0 no se baja más');
+  await page.click('.btn-paso[aria-label="Subir más"]');
+  await page.click('.btn-paso[aria-label="Subir más"]');
+  const ySubiendo = (await page.locator('.btn-apuesta-principal').boundingBox()).y;
+  ok(Math.abs(ySubiendo - yEnCero) < 1, `el botón no se mueve al cambiar la subida (${yEnCero} y ${ySubiendo})`);
+  await page.click('.btn-apuesta-principal');
   await sleep(500);
   ok(apuestas[0]?.accion === 'Subir' && apuestas[0]?.cantidad === 4, `se envía la subida (${JSON.stringify(apuestas[0])})`);
 
   console.log('== D. La ronda entera ==');
   // Cada vez que te toca: lo principal (pasar, igualar o pasar sin descartar).
   const fases = new Set();
+  let ponesVisto = null;
   const t0 = Date.now();
   while (Date.now() - t0 < 120_000) {
     if (await page.locator('.results-view').count() > 0) break;
     const f = await page.locator('.apuestas-fase').first().textContent({ timeout: 500 }).catch(() => null);
     if (f) fases.add(f.trim());
     if (await page.locator('.apuesta-controls .btn-apuesta-principal:not([disabled])').count() > 0) {
+      // Si debes algo y aún se puede subir: el botón dice lo que pones en total.
+      const texto = limpio(await page.textContent('.btn-apuesta-principal').catch(() => ''));
+      const debe = /^Igualar (\d+)$/.exec(texto);
+      if (debe && ponesVisto === null && await page.locator('.btn-paso[aria-label="Subir más"]:not([disabled])').count() > 0) {
+        await page.click('.btn-paso[aria-label="Subir más"]');
+        const sube = parseInt(limpio(await page.textContent('.subida-cantidad')), 10);
+        ponesVisto = { texto: limpio(await page.textContent('.btn-apuesta-principal')), esperado: `Subir ${sube} · pones ${+debe[1] + sube}` };
+        await page.click('.btn-paso[aria-label="Subir menos"]');
+      }
       await page.click('.btn-apuesta-principal').catch(() => {});
     } else if (await page.locator('.discard-controls .btn-pass').count() > 0) {
       await page.click('.discard-controls .btn-pass').catch(() => {});
@@ -90,7 +115,9 @@ try {
     await sleep(400);
   }
   ok(await page.locator('.results-view').count() > 0, 'la ronda acaba en resultados');
-  ok(fases.has('Descarte') || fases.size >= 1, `se ven las fases (${[...fases].join(', ')})`);
+  if (ponesVisto) ok(ponesVisto.texto === ponesVisto.esperado, `debiendo, el botón dice lo que pones en total («${ponesVisto.texto}»)`);
+  else console.log('  (esta vez nadie subió antes de tu turno: sin «pones» que comprobar)');
+  ok(fases.has('Descarte') || fases.size >= 1,`se ven las fases (${[...fases].join(', ')})`);
 
   console.log('== E. Resultados ==');
   const titular = limpio(await page.textContent('.rs-titular'));

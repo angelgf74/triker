@@ -1,14 +1,23 @@
 @using Triker.Shared.Models
 
-@* Las acciones de un turno de apuestas. Una sola acción principal (dorada) y
-   siempre en el mismo sitio, como «Pasar»/«Descartar N» en el descarte: «Pasar»
-   si no debes nada, «Igualar N» si alguien subió. Subir y retirarse son
-   secundarias. Retirarse no sale cuando pasar es gratis: no tendría sentido y
-   quita un botón que se puede pulsar sin querer.
+@* Las acciones de un turno de apuestas. Un solo botón que actúa (el dorado),
+   siempre en el mismo sitio, y dice lo que vas a hacer, como «Pasar»/«Descartar
+   N» en el descarte: con la subida en 0, «Pasar» si no debes nada o «Igualar N»
+   si alguien subió; con más de 0, «Subir N» (y, si debes algo, lo que pones en
+   total, que es lo que se te va del montón).
 
-   La subida va con − y +, de una subida mínima en una, entre la mínima y el
-   tope que manda el servidor (las fichas del que menos tiene). Lo valida
-   también la API: aquí solo se evita pedir lo que no se puede. *@
+   La subida va debajo, con − y +, de una subida mínima en una, de 0 al tope que
+   manda el servidor (las fichas del que menos tiene); desde 0, «+» salta a la
+   mínima. Va debajo para que el botón no cambie de sitio cuando no hay subida
+   (la vuelta corta). Lo valida también la API: aquí solo se evita pedir lo que
+   no se puede. Empieza en 0 en cada turno (el componente solo existe mientras
+   es tu turno), para que el botón de siempre no suba con lo que quedó de otro.
+
+   Retirarse es secundario y va en la misma fila, a la izquierda y con su ancho,
+   como en los juegos de póker; el dorado se queda con el resto, a la derecha,
+   donde llega el pulgar. Los separa un hueco de 16 px: retirarse no tiene vuelta
+   atrás. No sale cuando pasar es gratis (no tendría sentido y es un botón menos
+   que pulsar sin querer); entonces el dorado ocupa la fila entera. *@
 <div class="apuesta-controls">
     <p class="discard-hint" aria-live="polite">
         @if (Debe > 0)
@@ -21,28 +30,27 @@
         }
     </p>
 
-    <button class="btn-primary btn-pass btn-apuesta-principal" disabled="@Enviando"
-            @onclick="() => OnApostar.InvokeAsync((Debe > 0 ? AccionApuesta.Igualar : AccionApuesta.Pasar, 0))">
-        @(Debe > 0 ? $"Igualar {Debe}" : "Pasar")
-    </button>
+    <div class="apuesta-acciones">
+        @if (Debe > 0)
+        {
+            <button class="btn-secondary btn-retirarse" disabled="@Enviando"
+                    @onclick="() => OnApostar.InvokeAsync((AccionApuesta.Retirarse, 0))">Retirarse</button>
+        }
+        <button class="btn-primary btn-pass btn-apuesta-principal" disabled="@Enviando" @onclick="Apostar">
+            @TextoPrincipal
+        </button>
+    </div>
 
-    @if (PuedeSubir && Maxima > 0)
+    @if (SePuedeSubir)
     {
-        <div class="subida" role="group" aria-label="Subir la apuesta">
-            <button class="btn-secondary btn-paso" aria-label="Subir menos" disabled="@(Enviando || _cantidad <= Minima)"
+        <div class="subida" role="group" aria-labelledby="subida-etiqueta">
+            <span class="subida-etiqueta" id="subida-etiqueta">Subida</span>
+            <button class="btn-secondary btn-paso" aria-label="Subir menos" disabled="@(Enviando || _cantidad <= 0)"
                     @onclick="Menos">−</button>
-            <output class="subida-cantidad" aria-label="Cuánto subes">@_cantidad</output>
+            <output class="subida-cantidad">@_cantidad</output>
             <button class="btn-secondary btn-paso" aria-label="Subir más" disabled="@(Enviando || _cantidad >= Maxima)"
                     @onclick="Mas">+</button>
-            <button class="btn-secondary btn-subir" disabled="@Enviando"
-                    @onclick="() => OnApostar.InvokeAsync((AccionApuesta.Subir, _cantidad))">Subir @_cantidad</button>
         </div>
-    }
-
-    @if (Debe > 0)
-    {
-        <button class="btn-secondary btn-retirarse" disabled="@Enviando"
-                @onclick="() => OnApostar.InvokeAsync((AccionApuesta.Retirarse, 0))">Retirarse</button>
     }
 </div>
 
@@ -57,11 +65,22 @@
     [Parameter] public EventCallback<(AccionApuesta Accion, int Cantidad)> OnApostar { get; set; }
 
     private int _cantidad;
+    private bool SePuedeSubir => PuedeSubir && Maxima > 0;
     private int Paso => Math.Max(1, Minima);
 
-    protected override void OnParametersSet()
-        => _cantidad = Math.Clamp(_cantidad == 0 ? Minima : _cantidad, Math.Max(1, Minima), Math.Max(1, Maxima));
+    private string TextoPrincipal => _cantidad > 0
+        ? (Debe > 0 ? $"Subir {_cantidad} · pones {Debe + _cantidad}" : $"Subir {_cantidad}")
+        : (Debe > 0 ? $"Igualar {Debe}" : "Pasar");
 
-    private void Menos() => _cantidad = Math.Max(Minima, _cantidad - Paso);
-    private void Mas() => _cantidad = Math.Min(Maxima, _cantidad + Paso);
+    // Si el tope baja mientras decides, la subida se ajusta; si ya no se puede
+    // subir, vuelve a 0.
+    protected override void OnParametersSet()
+        => _cantidad = SePuedeSubir ? Math.Min(_cantidad, Maxima) : 0;
+
+    private void Menos() => _cantidad = _cantidad - Paso < Paso ? 0 : _cantidad - Paso;
+    private void Mas() => _cantidad = Math.Min(Maxima, _cantidad == 0 ? Paso : _cantidad + Paso);
+
+    private Task Apostar() => _cantidad > 0
+        ? OnApostar.InvokeAsync((AccionApuesta.Subir, _cantidad))
+        : OnApostar.InvokeAsync((Debe > 0 ? AccionApuesta.Igualar : AccionApuesta.Pasar, 0));
 }
