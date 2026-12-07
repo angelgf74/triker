@@ -216,11 +216,14 @@
         }
     </div>
 
-    @* Solo en la app Android y solo donde el consentimiento de anuncios es
-       obligatorio: lo enseña ads.js (TrikerAds.refreshPrivacyLink), no Blazor,
-       porque el estado llega de la app despues de pintar el lobby. *@
-    <footer class="lobby-footer" data-ads-privacy hidden>
-        <button class="link-button" @onclick="AbrirPrivacidadDeAnuncios">Privacidad de los anuncios</button>
+    @* La politica de privacidad, siempre: Play la pide enlazada dentro de la app.
+       «Privacidad de los anuncios» solo en la app Android y solo donde el
+       consentimiento de anuncios es obligatorio: lo enseña ads.js
+       (TrikerAds.refreshPrivacyLink), no Blazor, porque el estado llega de la
+       app despues de pintar el lobby. *@
+    <footer class="lobby-footer">
+        <a class="link-button" href="privacidad.html">Privacidad</a>
+        <button class="link-button" data-ads-privacy hidden @onclick="AbrirPrivacidadDeAnuncios">Privacidad de los anuncios</button>
     </footer>
 </div>
 

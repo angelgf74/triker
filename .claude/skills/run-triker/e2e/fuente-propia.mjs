@@ -3,7 +3,7 @@
 // Se sirve desde la propia web, en un solo fichero variable: ninguna petición a Google.
 // Por defecto contra localhost; TRIKER_WEB para producción.
 import { join } from 'node:path';
-import { chromium, WEB, MOVIL, SHOTS, ok, fallar, terminar } from './lib/comun.mjs';
+import { chromium, WEB, MOVIL, SHOTS, ok, fallar, terminar, textosSinContraste } from './lib/comun.mjs';
 
 const PRE = process.env.SHOT_PRE ?? 'fuente-';
 
@@ -65,25 +65,35 @@ try {
     const rgb = (v) => { const h = s.getPropertyValue(v).trim(); return `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`; };
     return { fondo: rgb('--fondo'), panel: rgb('--panel'), texto: rgb('--texto'), acento: rgb('--acento') };
   });
-  const cortes = [];
-  page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) cortes.push(m.text().slice(0, 140)); });
-  await page.goto(WEB + '/privacidad.html', { waitUntil: 'load' });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
-  const pagina = await page.evaluate(() => {
-    const de = (sel, p) => getComputedStyle(document.querySelector(sel))[p];
-    return {
-      familia: de('body', 'fontFamily').split(',')[0].replace(/["']/g, '').trim(),
-      cargada: [...document.fonts].some((f) => /Nunito Sans/.test(f.family) && f.status === 'loaded'),
-      fondo: de('body', 'backgroundColor'), texto: de('body', 'color'), panel: de('.card', 'backgroundColor'),
-      titulo: de('h1', 'color'), apartado: de('h2', 'color'), enlace: de('a', 'color'),
-    };
-  });
-  ok(pagina.familia === 'Nunito Sans' && pagina.cargada, `la página de privacidad usa la misma letra, y carga (${pagina.familia}, ${pagina.cargada ? 'cargada' : 'sin cargar'})`);
-  ok(cortes.length === 0, `sin que su política de seguridad corte nada${cortes.length ? ': ' + cortes.join(' | ') : ''}`);
-  ok(pagina.fondo === app.fondo && pagina.texto === app.texto && pagina.panel === app.panel, `con los colores de la app (fondo ${pagina.fondo}, texto ${pagina.texto}, panel ${pagina.panel})`);
-  ok(pagina.enlace === app.acento && pagina.titulo === app.texto && pagina.apartado === app.texto, `y el dorado solo en los enlaces, no en los títulos (título ${pagina.titulo}, enlace ${pagina.enlace})`);
-  await page.screenshot({ path: join(SHOTS, `${PRE}privacidad.png`) });
+  // Las dos páginas fijas (la política y la de borrar los datos, que copia sus
+  // estilos), y que su texto se lea: no cargan app.css, así que contraste-del-texto
+  // no las ve.
+  for (const [ruta, nombre, foto] of [['privacidad.html', 'la página de privacidad', 'privacidad'], ['borrar-datos.html', 'la página para borrar los datos', 'borrar-datos']]) {
+    const cortes = [];
+    page.removeAllListeners('console');
+    page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) cortes.push(m.text().slice(0, 140)); });
+    await page.goto(WEB + '/' + ruta, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    const pagina = await page.evaluate(() => {
+      const de = (sel, p) => getComputedStyle(document.querySelector(sel))[p];
+      return {
+        familia: de('body', 'fontFamily').split(',')[0].replace(/["']/g, '').trim(),
+        cargada: [...document.fonts].some((f) => /Nunito Sans/.test(f.family) && f.status === 'loaded'),
+        fondo: de('body', 'backgroundColor'), texto: de('body', 'color'), panel: de('.card', 'backgroundColor'),
+        titulo: de('h1', 'color'), apartado: de('h2', 'color'), enlace: de('a', 'color'),
+      };
+    });
+    ok(pagina.familia === 'Nunito Sans' && pagina.cargada, `${nombre} usa la misma letra, y carga (${pagina.familia}, ${pagina.cargada ? 'cargada' : 'sin cargar'})`);
+    ok(cortes.length === 0, `sin que su política de seguridad corte nada${cortes.length ? ': ' + cortes.join(' | ') : ''}`);
+    ok(pagina.fondo === app.fondo && pagina.texto === app.texto && pagina.panel === app.panel, `con los colores de la app (fondo ${pagina.fondo}, texto ${pagina.texto}, panel ${pagina.panel})`);
+    ok(pagina.enlace === app.acento && pagina.titulo === app.texto && pagina.apartado === app.texto, `y el dorado solo en los enlaces, no en los títulos (título ${pagina.titulo}, enlace ${pagina.enlace})`);
+    const flojos = await textosSinContraste(page);
+    ok(flojos.length === 0, `${nombre}: todo el texto llega al contraste mínimo${flojos.length ? ' (' + flojos.join(' | ') + ')' : ''}`);
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(scroll <= 0, `${nombre}: sin scroll horizontal a 360 px (${scroll} px)`);
+    await page.screenshot({ path: join(SHOTS, `${PRE}${foto}.png`), fullPage: true });
+  }
 } catch (e) {
   fallar(e);
 } finally {

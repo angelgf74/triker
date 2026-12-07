@@ -47,6 +47,8 @@ const scripts = [...sinComentarios.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scrip
     atributos: m[1],
     texto: m[2],
     src: /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[1])?.[1] ?? null,
+    // Un script que carga otro (js/analitica.js) anuncia su dirección en data-tracker.
+    tracker: /\bdata-tracker\s*=\s*["']([^"']+)["']/i.exec(m[1])?.[1] ?? null,
     importmap: /\btype\s*=\s*["']importmap["']/i.test(m[1]),
 }));
 const enLinea = scripts.filter((s) => !s.src && !s.importmap);
@@ -62,8 +64,10 @@ const manejador = /<[a-z][^>]*\son[a-z]+\s*=/i.exec(sinComentarios);
 if (manejador) fallar(`index.html tiene un manejador de eventos en línea, que la política no dejaría ejecutar: ${manejador[0].slice(0, 80)}`);
 
 // --- De dónde puede venir cada cosa ---------------------------------------------------
-// Scripts de otros sitios: los que index.html carga a la vista (hoy, la analítica propia).
-const deOtroSitio = [...new Set(scripts.filter((s) => /^https?:\/\//i.test(s.src ?? '')).map((s) => new URL(s.src).origin))];
+// Scripts de otros sitios: los que index.html carga a la vista y los que carga uno de
+// sus scripts y anuncia en data-tracker (hoy, la analítica propia, desde js/analitica.js).
+const deOtroSitio = [...new Set(scripts.flatMap((s) => [s.src, s.tracker])
+    .filter((u) => /^https?:\/\//i.test(u ?? '')).map((u) => new URL(u).origin))];
 for (const origen of deOtroSitio)
     if (!origen.startsWith('https://')) fallar(`index.html carga un script sin https: ${origen}`);
 

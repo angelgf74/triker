@@ -1335,8 +1335,9 @@ body.colorblind .hmc-cb { display: block; }
 }
 
 /* ===== PRIVACIDAD DE LOS ANUNCIOS (solo en la app Android) ===== */
-.lobby-footer { text-align: center; }
-.lobby-footer[hidden] { display: none; }
+.lobby-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; }
+.lobby-footer .link-button { display: inline-flex; align-items: center; }
+.lobby-footer [hidden] { display: none; }
 .link-button {
     background: none; border: none; color: #9aa0b8; font-size: 0.85rem;
     text-decoration: underline; padding: 0.6rem 1rem; min-height: 44px; cursor: pointer;
