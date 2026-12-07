@@ -96,15 +96,30 @@
             <input id="nombre-partida" class="name-input" @bind="_gameName" @bind:event="oninput"
                    placeholder="Nombre de la partida" maxlength="30" />
             <div class="create-form-row">
-                <label class="create-form-label" for="meta-partida">Meta</label>
-                <select id="meta-partida" class="create-form-select" @bind="_targetWins">
-                    <option value="0">Sin límite</option>
-                    <option value="3">3 victorias</option>
-                    <option value="5">5 victorias</option>
-                    <option value="7">7 victorias</option>
-                    <option value="10">10 victorias</option>
+                <label class="create-form-label" for="modo-partida">Modo</label>
+                <select id="modo-partida" class="create-form-select" @bind="_modo">
+                    <option value="@ModoJuego.Estandar">Estándar</option>
+                    <option value="@ModoJuego.Apuestas">Apuestas</option>
                 </select>
             </div>
+            @if (_modo == ModoJuego.Apuestas)
+            {
+                @* Con apuestas no hay meta: se juega hasta que solo uno tenga fichas. *@
+                <p class="create-form-note">Cada uno empieza con 100 fichas y las apuesta. Gana el último que conserve fichas.</p>
+            }
+            else
+            {
+                <div class="create-form-row">
+                    <label class="create-form-label" for="meta-partida">Meta</label>
+                    <select id="meta-partida" class="create-form-select" @bind="_targetWins">
+                        <option value="0">Sin límite</option>
+                        <option value="3">3 victorias</option>
+                        <option value="5">5 victorias</option>
+                        <option value="7">7 victorias</option>
+                        <option value="10">10 victorias</option>
+                    </select>
+                </div>
+            }
             <label class="private-toggle">
                 <input type="checkbox" @bind="_isPrivate" />
                 <span><Icono Nombre="candado" /> Partida privada (con código)</span>
@@ -143,7 +158,7 @@
                     <div class="game-card">
                         <div class="game-info">
                             <span class="game-name">@if (game.IsPrivate) { <Icono Nombre="candado" /> } @game.Name</span>
-                            <span class="game-creator">por @game.CreatorName</span>
+                            <span class="game-creator">por @game.CreatorName@(game.Modo == ModoJuego.Apuestas ? " · Apuestas" : "")</span>
                         </div>
                         <div class="game-meta">
                             <span class="player-count">@game.PlayerCount / @game.MaxPlayers jugadores</span>
@@ -223,6 +238,7 @@
     private string _playerName = "";
     private string _gameName = "";
     private int _targetWins = 0;
+    private ModoJuego _modo = ModoJuego.Estandar;
     private bool _isPrivate = false;
     private string _error = "";
     private string? _aviso;
@@ -496,7 +512,7 @@
         try
         {
             await Session.SetPlayerName(_playerName);
-            var (result, error) = await Api.CreateGame(new() { PlayerName = _playerName, GameName = _gameName, TargetWins = _targetWins, IsPrivate = _isPrivate });
+            var (result, error) = await Api.CreateGame(new() { PlayerName = _playerName, GameName = _gameName, TargetWins = _modo == ModoJuego.Apuestas ? 0 : _targetWins, IsPrivate = _isPrivate, Modo = _modo });
             if (result == null)
             {
                 _error = error ?? "No se pudo crear la partida";

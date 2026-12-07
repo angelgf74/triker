@@ -156,6 +156,7 @@ node .claude/skills/run-triker/e2e/empates.mjs           # or one directly
 |---|---|
 | `humo` | one bots game through the UI, table closed on leaving. **The check to run against production right after `srv subir --publicar`.** |
 | `jugar-contra-bots` | «Jugar contra bots»: one tap, one create request, no waiting room |
+| `modo-apuestas` | betting mode through the UI: choosing it in the create form, pot and chips on the table, a raise sent with its amount, a whole round (bet, discard, bet), chips in the results adding up to 400, round 2; controls at 44 px and text contrast on those screens |
 | `salir-de-la-mesa`, `volver-a-tu-partida` | leaving in every phase; the lobby taking you back to your seat |
 | `salas-sin-nadie` (4 min) | waiting rooms nobody is connected to stop being listed |
 | `cuenta-atras-y-turno-agotado` (3 min) | countdown bar in es-ES, timeout banner surviving the reveal, its close button at 44 px |

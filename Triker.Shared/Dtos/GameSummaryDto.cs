@@ -15,4 +15,5 @@ public class GameSummaryDto
     // viva (la invitacion y el asiento valen), pero el lobby no la lista: quien
     // entrara esperaria a un creador que quiza no vuelva.
     public bool Unattended { get; set; }
+    public ModoJuego Modo { get; set; }
 }

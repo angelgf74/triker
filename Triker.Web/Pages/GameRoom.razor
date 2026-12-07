@@ -29,7 +29,7 @@
     @if (_turnTimedOut)
     {
         <div class="reconnect-banner timeout-banner" role="alert">
-            <Icono Nombre="reloj" /> Se acabó tu tiempo: pasaste sin descartar.
+            <Icono Nombre="reloj" /> Se acabó tu tiempo: @_textoTiempoAgotado.
             <button class="btn-dismiss" @onclick="() => _turnTimedOut = false" title="Cerrar" aria-label="Cerrar aviso">✕</button>
         </div>
     }
@@ -84,6 +84,8 @@
                      Players="_state.Players"
                      TargetWins="_state.TargetWins"
                      GameOver="_state.GameOver"
+                     Modo="_state.Modo"
+                     GanoSinEnsenar="_state.GanoSinEnsenar"
                      IsSpectator="IsSpectator"
                      Decided="@(_deciding || Me?.WantsToContinue == true)"
                      ContinueDeadline="_state.ContinueDeadline" />
@@ -108,6 +110,14 @@
                 @if (_state.TargetWins > 0)
                 {
                     <span class="target-badge">Meta @_state.TargetWins <Medalla Puesto="1" Etiqueta="victorias" /></span>
+                }
+                @if (Apuestas && _state.Status != GameStatus.Waiting)
+                {
+                    <span class="target-badge" title="El ante se dobla en @Plural(_state.RondasParaSubirAnte, "ronda", "rondas")">Ante @_state.Ante</span>
+                }
+                else if (Apuestas)
+                {
+                    <span class="target-badge">Apuestas</span>
                 }
                 @if (IsSpectator)
                 {
@@ -148,7 +158,9 @@
         @if (_confirmLeave)
         {
             <div class="leave-confirm" role="alertdialog" aria-labelledby="leave-pregunta">
-                <p id="leave-pregunta">¿Salir de la partida? Pierdes tu sitio y tu mano de esta ronda no cuenta.</p>
+                <p id="leave-pregunta">@(Apuestas
+                    ? "¿Salir de la partida? Pierdes tu sitio, tus fichas y lo que has apostado en esta ronda."
+                    : "¿Salir de la partida? Pierdes tu sitio y tu mano de esta ronda no cuenta.")</p>
                 <div class="leave-confirm-actions">
                     <button class="btn-secondary" @onclick="@(() => _confirmLeave = false)" disabled="@_leaving">Seguir jugando</button>
                     <button class="btn-danger" @onclick="LeaveGame" disabled="@_leaving">Salir</button>
@@ -236,7 +248,8 @@
             var enAsientos = _state.Players.Count(p => p.Id != _myPlayerId) <= OtherPlayersView.MaxAsientos;
             @if (enAsientos)
             {
-                <OtherPlayersView Players="_state.Players" MyPlayerId="_myPlayerId" Reactions="_reactions" Asientos="true" />
+                <OtherPlayersView Players="_state.Players" MyPlayerId="_myPlayerId" Reactions="_reactions" Asientos="true"
+                                  Apuestas="Apuestas" Fase="_state.Fase" />
             }
 
             var me = Me;
@@ -250,7 +263,7 @@
                     }
                     <div class="my-area-header">
                         <span class="my-name">@me.Name (tú)</span>
-                        @if (me.Wins > 0 || me.Seconds > 0 || me.Thirds > 0)
+                        @if (!Apuestas && (me.Wins > 0 || me.Seconds > 0 || me.Thirds > 0))
                         {
                             <span class="player-medals">
                                 @if (me.Wins > 0)    { <span title="Primeros puestos"><Medalla Puesto="1" />@me.Wins</span> }
@@ -262,7 +275,7 @@
                         {
                             @if (_discarded && me.IsCurrentTurn)
                             {
-                                <span class="turn-indicator discarded-ok">Descarte enviado ✓</span>
+                                <span class="turn-indicator discarded-ok">@(FaseDeApuesta ? "Enviado" : "Descarte enviado") ✓</span>
                             }
                             else if (me.IsCurrentTurn)
                             {
@@ -290,6 +303,33 @@
                         }
                     </div>
 
+                    @if (Apuestas && _state.Status is GameStatus.Playing or GameStatus.Revealing)
+                    {
+                        @* Lo que se decide en cada apuesta: cuánto hay en juego y con
+                           cuánto cuentas. La fase dice qué toca ahora. *@
+                        <div class="apuestas-fila">
+                            <span class="apuestas-fase">@NombreDeFase(_state.Fase)</span>
+                            <span class="apuestas-dato">Bote <strong>@_state.Bote</strong></span>
+                            <span class="apuestas-dato">Tienes <strong>@me.Fichas</strong></span>
+                            @if (FaseDeApuesta && me.ApuestaFase > 0)
+                            {
+                                <span class="apuestas-dato">Apostado <strong>@me.ApuestaFase</strong></span>
+                            }
+                        </div>
+                    }
+
+                    @if (Apuestas && me.Eliminado)
+                    {
+                        <p class="apuestas-aviso">
+                            Te has quedado sin fichas@(me.Puesto is int puesto ? $": terminas en el puesto {puesto}" : "").
+                            Puedes seguir mirando la partida o salir.
+                        </p>
+                    }
+                    else if (Apuestas && me.Retirado && _state.Status == GameStatus.Playing)
+                    {
+                        <p class="apuestas-aviso">Te retiraste: esperas a la ronda siguiente.</p>
+                    }
+
                     @if (me.Play != null && _state.Status == GameStatus.Playing)
                     {
                         <div class="my-play-badge">
@@ -310,10 +350,20 @@
                     }
 
                     <HandView Cards="me.Hand"
-                              CanDiscard="@(me.IsCurrentTurn && _state.Status == GameStatus.Playing && !_discarded)"
+                              CanDiscard="@(me.IsCurrentTurn && _state.Status == GameStatus.Playing && !_discarded && !FaseDeApuesta)"
                               OnDiscard="HandleDiscard" />
 
-                    @if (me.TurnStatus == PlayerTurnStatus.Ready && _state.Status == GameStatus.Playing)
+                    @if (EsMiTurno && FaseDeApuesta)
+                    {
+                        <ApuestaControls Debe="@Math.Max(0, _state.ApuestaMayor - me.ApuestaFase)"
+                                         PuedeSubir="_state.SePuedeSubir"
+                                         Minima="_state.SubidaMinima"
+                                         Maxima="@Math.Max(0, _state.TopeApuesta - _state.ApuestaMayor)"
+                                         Enviando="_discarded"
+                                         OnApostar="HandleBet" />
+                    }
+
+                    @if (MostrarDescarte(me))
                     {
                         @if (me.DiscardCount > 0)
                         {
@@ -337,13 +387,25 @@
 
             @if (!enAsientos)
             {
-                <OtherPlayersView Players="_state.Players" MyPlayerId="_myPlayerId" Reactions="_reactions" />
+                <OtherPlayersView Players="_state.Players" MyPlayerId="_myPlayerId" Reactions="_reactions"
+                                  Apuestas="Apuestas" Fase="_state.Fase" />
             }
 
             @* El historial y la sesión, debajo de la mesa: son para consultar. Encima
                de tu mano la bajaban desde la segunda ronda, y con los asientos el
                botón de jugar se salía de la pantalla en un móvil pequeño. *@
-            @if (_lastRoundResults != null && _historyVisible)
+            @* Con apuestas, las fichas de cada uno ya están en la mesa y las victorias
+               no deciden nada; el historial solo si en la ronda se enseñaron manos. *@
+            @if (_lastRoundResults is { Count: > 0 } && _historyVisible && Apuestas)
+            {
+                <div class="info-row">
+                    <div class="info-col">
+                        <RoundHistoryPanel Results="_lastRoundResults" RoundNumber="_lastRoundNumber"
+                                           OnClose="@(() => _historyVisible = false)" />
+                    </div>
+                </div>
+            }
+            else if (_lastRoundResults != null && _historyVisible && !Apuestas)
             {
                 <div class="info-row">
                     <div class="info-col">
@@ -415,6 +477,60 @@
 
     private PlayerDto? Me => IsSpectator || _state == null ? null : _state.Players.FirstOrDefault(p => p.Id == _myPlayerId);
     private bool EsMiTurno => _state?.Status == GameStatus.Playing && Me?.IsCurrentTurn == true && !_discarded;
+
+    // ── Modo Apuestas ──
+    private bool Apuestas => _state?.Modo == ModoJuego.Apuestas;
+    private bool FaseDeApuesta => Apuestas && _state!.Status == GameStatus.Playing && _state.Fase != FaseRonda.Descarte;
+
+    private static string NombreDeFase(FaseRonda fase) => fase switch
+    {
+        FaseRonda.PrimeraApuesta => "Primera apuesta",
+        FaseRonda.SegundaApuesta => "Segunda apuesta",
+        _ => "Descarte",
+    };
+
+    private static string Plural(int n, string uno, string varios) => $"{n} {(n == 1 ? uno : varios)}";
+
+    // Lo que hizo el servidor por ti al agotarse el turno (ver PassOnTimeout).
+    // Se fija al llegar el aviso, con el estado de ese momento (el del turno que
+    // se agoto: el servidor avisa antes de difundir el siguiente). Leerlo despues
+    // daba lo que no era: la ultima accion de la apuesta anterior, por ejemplo,
+    // si el tiempo se agotaba en el descarte.
+    private string _textoTiempoAgotado = "pasaste sin descartar";
+
+    private string QueHizoElServidorPorTi()
+    {
+        if (!FaseDeApuesta || Me is not { } yo) return "pasaste sin descartar";
+        return _state!.ApuestaMayor > yo.ApuestaFase ? "igualaste la apuesta" : "pasaste";
+    }
+
+    // «Descartaste N» / «Pasaste sin descartar» tras tu descarte. Con apuestas
+    // sigue a la vista durante la segunda apuesta (ahí ya no estás «listo» del
+    // descarte, pero es lo que acabas de hacer) y no si te retiraste.
+    private bool MostrarDescarte(PlayerDto me)
+    {
+        if (_state?.Status != GameStatus.Playing) return false;
+        if (!Apuestas) return me.TurnStatus == PlayerTurnStatus.Ready;
+        if (me.Retirado || me.Eliminado) return false;
+        return _state.Fase == FaseRonda.SegundaApuesta
+               || (_state.Fase == FaseRonda.Descarte && me.TurnStatus == PlayerTurnStatus.Ready);
+    }
+
+    private async Task HandleBet((AccionApuesta Accion, int Cantidad) apuesta)
+    {
+        if (_asiento == null) return;
+        _discarded = true;   // la accion de este turno ya va de camino
+        _error = "";
+        StopCountdown();
+        var envio = await Api.Bet(_asiento, new() { Accion = apuesta.Accion, Cantidad = apuesta.Cantidad });
+        if (envio == ResultadoEnvio.Ok) return;
+
+        _error = envio == ResultadoEnvio.Rechazado
+            ? "La apuesta no ha contado: tu turno ya había terminado o la mesa cambió."
+            : "No se pudo enviar la apuesta. Comprueba la conexión y vuelve a intentarlo.";
+        _discarded = false;
+        if (_state?.TurnDeadline is { } deadline) StartCountdown(deadline);
+    }
 
     private int MaxPlayers => _state != null ? Math.Min(16, (int)Math.Floor((double)(_state.N * _state.N) / 2)) : 0;
     // Entero a proposito: un decimal se escribe con la cultura del navegador y
@@ -683,7 +799,14 @@
         _resultsRound = _state?.RoundNumber ?? 0;
 
         var myResult = results.FirstOrDefault(r => r.PlayerId == _myPlayerId);
-        if (myResult != null)
+        if (Apuestas)
+        {
+            // Si se lleva el bote no lo dice la mano (puede ganar sin ensenar,
+            // y empatar reparte): lo dice el estado terminado, que llega luego.
+            _sonidoApuestasPendiente = true;
+            SonidoDeFinDeRonda();
+        }
+        else if (myResult != null)
         {
             var position = results.Count(r => r.HandRank > myResult.HandRank) + 1;
             _anuncio = $"Ronda {_resultsRound} terminada: quedas {position}º de {results.Count} con {myResult.HandName}";
@@ -708,8 +831,18 @@
     // Lo llaman los dos, porque no esta escrito cual llega antes.
     private bool? _sonidoPendiente;   // null: nada que sonar; true: gano la ronda; false: no
 
+    private bool _sonidoApuestasPendiente;
+
     private void SonidoDeFinDeRonda()
     {
+        if (_sonidoApuestasPendiente && _state?.Status == GameStatus.Finished && Me is { } yo)
+        {
+            _sonidoApuestasPendiente = false;
+            _anuncio = yo.GanadoRonda > 0
+                ? $"Ronda {_state.RoundNumber} terminada: te llevas {yo.GanadoRonda} fichas del bote. Tienes {yo.Fichas}."
+                : $"Ronda {_state.RoundNumber} terminada: no te llevas el bote. Tienes {yo.Fichas} fichas.";
+            _sonidoPendiente = yo.GanadoRonda > 0 || (_state.GameOver && yo.Puesto == 1);
+        }
         if (_sonidoPendiente is not bool gano || _state?.Status != GameStatus.Finished) return;
         _sonidoPendiente = null;
         if (gano && _state.GameOver) InvokeAsync(Audio.PlayChampion);
@@ -769,6 +902,7 @@
     // al empezar la ronda siguiente (ver el reparto en ApplyState).
     private void OnTurnTimedOut()
     {
+        _textoTiempoAgotado = QueHizoElServidorPorTi();
         _turnTimedOut = true;
         InvokeAsync(StateHasChanged);
     }

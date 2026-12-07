@@ -4,7 +4,20 @@
 @implements IDisposable
 
 <div class="results-view">
-    @if (GameOver && Players.Count > 0)
+    @if (GameOver && Players.Count > 0 && Apuestas)
+    {
+        @* Con apuestas gana quien se queda con las fichas (Puesto 1); si la partida
+           acaba porque no queda ningún humano, el que más tiene. *@
+        var champsA = Players.Where(p => p.Puesto == 1).ToList();
+        <div class="champion-banner">
+            <span class="champion-icon"><Icono Nombre="trofeo" /></span>
+            <span class="champion-name">@string.Join(" y ", champsA.Select(p => p.Name))</span>
+            <span class="champion-sub">
+                ¡@(champsA.Count == 1 ? "Campeón" : "Campeones") con @Plural(champsA.FirstOrDefault()?.Fichas ?? 0, "ficha", "fichas") en @Plural(RoundNumber, "ronda", "rondas")!
+            </span>
+        </div>
+    }
+    else if (GameOver && Players.Count > 0)
     {
         @* Pueden llegar dos a la meta en la misma ronda: se nombra a todos. *@
         var maxWins = Players.Max(p => p.Wins);
@@ -35,8 +48,58 @@
     @{
         var mine = Results.FirstOrDefault(r => r.PlayerId == MyPlayerId);
         var winner = Results.OrderBy(r => r.Rank).FirstOrDefault();
+        var yo = Players.FirstOrDefault(p => p.Id == MyPlayerId);
     }
-    @if (mine != null || winner != null)
+    @if (Apuestas)
+    {
+        @* Con apuestas la pregunta es quién se lleva el bote y cómo quedan tus
+           fichas; la mano, si se enseñó, va abajo como siempre. *@
+        var cobran = Players.Where(p => p.GanadoRonda > 0).ToList();
+        var bote = cobran.Sum(p => p.GanadoRonda);
+        <div class="round-summary">
+            @if (yo != null && yo.GanadoRonda > 0)
+            {
+                var conmigo = cobran.Where(p => p.Id != MyPlayerId).Select(p => p.Name).ToList();
+                <h2 class="rs-titular">
+                    <Icono Nombre="trofeo" /> Te llevas @(conmigo.Count > 0 ? $"{yo.GanadoRonda} fichas del bote, a medias con {Lista(conmigo)}" : $"el bote: {yo.GanadoRonda} fichas")@(GanoSinEnsenar ? " sin enseñar" : "")
+                </h2>
+            }
+            else if (cobran.Count > 0)
+            {
+                var con = GanoSinEnsenar ? "sin enseñar" : winner != null ? $"con {winner.HandName}" : "";
+                <h2 class="rs-titular">@Lista(cobran.Select(p => p.Name).ToList()) @(cobran.Count == 1 ? "se lleva" : "se reparten") el bote de @bote fichas @con</h2>
+            }
+            else
+            {
+                <h2 class="rs-titular">Nadie se lleva el bote</h2>
+            }
+            @if (yo != null)
+            {
+                var balance = yo.GanadoRonda - yo.Aportado;
+                <div class="rs-mine">
+                    <span class="rs-position">
+                        @if (yo.Eliminado)
+                        {
+                            <span>Eliminado@(yo.Puesto is int p ? $" · {p}º" : "")</span>
+                        }
+                        else if (yo.Retirado)
+                        {
+                            <span>Te retiraste</span>
+                        }
+                        else if (mine != null)
+                        {
+                            <span>@mine.HandName</span>
+                        }
+                    </span>
+                    <span class="rs-play">
+                        Tienes @Plural(yo.Fichas, "ficha", "fichas")
+                        <span class="rs-balance">(@(balance >= 0 ? "+" : "−")@Math.Abs(balance))</span>
+                    </span>
+                </div>
+            }
+        </div>
+    }
+    else if (mine != null || winner != null)
     {
         <div class="round-summary">
             @if (winner != null)
@@ -86,7 +149,7 @@
             {
                 <p class="waiting-others" role="status">
                     Esperando a los jugadores…
-                    (@Players.Count(p => p.WantsToContinue) / @Players.Count quieren seguir)
+                    (@Decidiendo.Count(p => p.WantsToContinue) / @Decidiendo.Count() quieren seguir)
                 </p>
                 @if (PlazoVisible)
                 {
@@ -116,16 +179,49 @@
         {
             <p class="waiting-others" role="status">
                 Esperando a los demás jugadores…
-                (@Players.Count(p => p.WantsToContinue) / @Players.Count quieren seguir)
+                (@Decidiendo.Count(p => p.WantsToContinue) / @Decidiendo.Count() quieren seguir)
             </p>
             @if (PlazoVisible)
             {
                 <p class="continue-deadline">Quien no decida en @_segundos s sale de la mesa.</p>
             }
+            @* El eliminado no decide (no le esperan), pero sí puede irse. *@
+            @if (Apuestas && yo?.Eliminado == true)
+            {
+                <button class="btn-secondary" @onclick="() => OnContinue.InvokeAsync(false)">Salir de la mesa</button>
+            }
         }
     </div>
 
-    @if (RoundNumber > 1)
+    @if (Apuestas)
+    {
+        <div class="session-stats">
+            <h3 class="session-stats-title">Fichas — @Plural(RoundNumber, "ronda", "rondas")</h3>
+            <div class="stats-table-wrap">
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Jugador</th>
+                        <th>Fichas</th>
+                        <th>Ronda</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Players.OrderByDescending(p => p.Eliminado ? -1 : p.Fichas).ThenBy(p => p.Puesto ?? 0))
+                    {
+                        var balance = p.GanadoRonda - p.Aportado;
+                        <tr class="@(p.Id == MyPlayerId ? "stats-me" : "")">
+                            <td>@p.Name@(p.Id == MyPlayerId ? " (tú)" : "")</td>
+                            <td>@(p.Eliminado ? $"eliminado{(p.Puesto is int pu ? $" · {pu}º" : "")}" : p.Fichas.ToString())</td>
+                            <td>@(p.Eliminado && p.Aportado == 0 ? "—" : $"{(balance >= 0 ? "+" : "−")}{Math.Abs(balance)}")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        </div>
+    }
+    else if (RoundNumber > 1)
     {
         <div class="session-stats">
             <h3 class="session-stats-title">Sesión — @Plural(RoundNumber, "ronda", "rondas")</h3>
@@ -161,11 +257,18 @@
         </div>
     }
 
+    @if (Apuestas && Results.Count == 0)
+    {
+        <p class="scale-hint">Nadie enseñó sus cartas: los demás se retiraron.</p>
+    }
     @* Justo encima de las manos, que es donde salen los numeros que explica. *@
+    else
+    {
     <p class="scale-hint">
         Gana la jugada más alta, no los puntos. El número junto a cada jugada es su puesto
         en la escala de @HandLadder.Total: <strong>1 es la mejor</strong>.
     </p>
+    }
 
     <div class="results-list">
         @{ var orden = 0; }
@@ -215,7 +318,11 @@
                         @result.PlayerName@(result.PlayerId == MyPlayerId ? " (tú)" : "")
                     </span>
                     @{ var pd = Players.FirstOrDefault(p => p.Id == result.PlayerId); }
-                    @if (pd != null && (pd.Wins > 0 || pd.Seconds > 0 || pd.Thirds > 0))
+                    @if (Apuestas && pd is { GanadoRonda: > 0 })
+                    {
+                        <span class="rs-ganado" title="Fichas que se lleva del bote">+@pd.GanadoRonda</span>
+                    }
+                    else if (!Apuestas && pd != null && (pd.Wins > 0 || pd.Seconds > 0 || pd.Thirds > 0))
                     {
                         <span class="player-medals">
                             @if (pd.Wins > 0)    { <span><Medalla Puesto="1" />@pd.Wins</span> }
@@ -239,7 +346,7 @@
                         else
                         {
                             <span class="discard-badge-result" title="Cartas descartadas esta ronda">
-                                @(pd.DiscardCount == 0 ? "pasó" : $"descartó {pd.DiscardCount}")
+                                @(pd.DiscardCount == 0 ? (Apuestas ? "no cambió" : "pasó") : $"descartó {pd.DiscardCount}")
                             </span>
                         }
                     }
@@ -313,6 +420,14 @@
     [Parameter] public int TargetWins { get; set; }
     [Parameter] public bool GameOver { get; set; }
     [Parameter] public bool IsSpectator { get; set; }
+    [Parameter] public ModoJuego Modo { get; set; }
+    [Parameter] public bool GanoSinEnsenar { get; set; }
+
+    private bool Apuestas => Modo == ModoJuego.Apuestas;
+
+    // Quienes tienen que decidir si siguen: un eliminado ya no juega y no se
+    // le espera (el servidor le da por decidido).
+    private IEnumerable<PlayerDto> Decidiendo => Players.Where(p => !(Apuestas && p.Eliminado));
     // Lo decide GameRoom con el estado del servidor (WantsToContinue) y lo que
     // esta enviando: asi sobrevive a una recarga y, si el envio falla, vuelven
     // a salir los botones.

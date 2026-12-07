@@ -52,7 +52,11 @@
                 <span class="player-tag tag-bot">Bot</span>
             }
 
-            @if (player.Wins > 0 || player.Seconds > 0 || player.Thirds > 0)
+            @if (Apuestas)
+            {
+                <span class="op-fichas" title="Fichas de @player.Name">@player.Fichas</span>
+            }
+            else if (player.Wins > 0 || player.Seconds > 0 || player.Thirds > 0)
             {
                 <span class="player-medals">
                     @if (player.Wins > 0)    { <span><Medalla Puesto="1" />@player.Wins</span> }
@@ -66,9 +70,26 @@
                 {
                     <span class="left-badge" title="Salió de la mesa: su mano no cuenta en esta ronda">salió</span>
                 }
+                else if (Apuestas && player.Eliminado)
+                {
+                    <span class="left-badge" title="Se quedó sin fichas">eliminado</span>
+                }
+                else if (Apuestas && player.Retirado)
+                {
+                    <span class="ready-badge pass" title="No sigue en esta ronda">se retiró</span>
+                }
                 else if (player.IsCurrentTurn)
                 {
                     <span class="turn-badge">su turno</span>
+                }
+                else if (Apuestas && Fase != FaseRonda.Descarte && player.UltimaAccion is { } accion)
+                {
+                    <span class="ready-badge @(accion == AccionApuesta.Pasar ? "pass" : "")">@TextoDeAccion(accion, player.ApuestaFase)</span>
+                }
+                else if (Apuestas && Fase == FaseRonda.SegundaApuesta)
+                {
+                    @* Aún no ha hablado en esta apuesta: lo que se sabe de él es cuánto cambió. *@
+                    <span class="thinking-badge" title="Cartas que cambió en el descarte">@(player.DiscardCount == 0 ? "no cambió" : $"cambió {player.DiscardCount}")</span>
                 }
                 else if (ready)
                 {
@@ -95,6 +116,16 @@
     [Parameter] public Guid MyPlayerId { get; set; }
     [Parameter] public Dictionary<Guid, ReactionEntry>? Reactions { get; set; }
     [Parameter] public bool Asientos { get; set; }
+    [Parameter] public bool Apuestas { get; set; }
+    [Parameter] public FaseRonda Fase { get; set; }
+
+    private static string TextoDeAccion(AccionApuesta accion, int apostado) => accion switch
+    {
+        AccionApuesta.Pasar => "pasó",
+        AccionApuesta.Igualar => $"igualó · {apostado}",
+        AccionApuesta.Subir => $"subió · {apostado}",
+        _ => "se retiró",
+    };
 
     // Con más rivales que estos, los asientos (dos filas) ya no caben encima de tu
     // mano en un móvil de 360×740 sin sacar el botón de jugar de la pantalla.

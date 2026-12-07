@@ -13,7 +13,7 @@ namespace Triker.Api.Services;
 //
 // Los snapshots se piden dentro del cerrojo: GamePersistenceService serializa
 // en el acto y escribe despues, asi que el JSON nunca mezcla dos estados.
-public class GameService(
+public partial class GameService(
     DeckService deckService,
     ScoringService scoringService,
     BotService botService,
@@ -53,16 +53,20 @@ public class GameService(
     }
 
     // Null si ya hay demasiadas partidas abiertas (el controlador responde 503).
-    public (GameState game, PlayerState player)? CreateGame(string gameName, string playerName, int targetWins = 0, bool isPrivate = false, int bots = 0, string? creatorIp = null)
+    public (GameState game, PlayerState player)? CreateGame(string gameName, string playerName, int targetWins = 0, bool isPrivate = false, int bots = 0, string? creatorIp = null, ModoJuego modo = ModoJuego.Estandar)
     {
         if (_games.Count >= Limites.PartidasMaximas) return null;
         if (creatorIp != null && OpenGamesFrom(creatorIp) >= Limites.PartidasPorIp) return null;
+        if (!Enum.IsDefined(modo)) modo = ModoJuego.Estandar;
 
         var game = new GameState
         {
             Name = gameName,
             CreatorIp = creatorIp,
-            TargetWins = Math.Clamp(targetWins, 0, Limites.MetaMaxima),
+            Modo = modo,
+            // Con apuestas la partida acaba cuando solo queda uno con fichas:
+            // no hay meta de victorias.
+            TargetWins = modo == ModoJuego.Apuestas ? 0 : Math.Clamp(targetWins, 0, Limites.MetaMaxima),
             IsPrivate = isPrivate,
             AccessCode = isPrivate ? Limites.NuevoCodigo() : null
         };
@@ -190,6 +194,7 @@ public class GameService(
         {
             var player = game.Players.FirstOrDefault(p => p.Id == playerId);
             if (player == null || game.Status != GameStatus.Playing) return false;
+            if (game.Fase != FaseRonda.Descarte) return false;
             if (game.CurrentTurnPlayer?.Id != playerId) return false;
             if (player.TurnStatus == PlayerTurnStatus.Ready) return false;
 
@@ -202,23 +207,13 @@ public class GameService(
             game.DiscardPile.AddRange(player.Discarded);
 
             player.TurnStatus = PlayerTurnStatus.Ready;
-            game.CurrentTurnIndex++;
-            // Quien salio a mitad de ronda no juega: su turno se pasa solo.
-            while (!RoundCompleteLocked(game) && game.CurrentTurnPlayer is { HasLeft: true } gone)
-            {
-                gone.TurnStatus = PlayerTurnStatus.Ready;
-                game.CurrentTurnIndex++;
-            }
             game.LastActivityAt = DateTimeOffset.UtcNow;
-
             logger.LogDebug("Player '{Player}' discarded {Count} cards in game {GameId}",
                 player.Name, player.Discarded.Count, gameId);
 
-            if (RoundCompleteLocked(game))
-            {
-                game.Status = GameStatus.Revealing;
-                logger.LogInformation("Game {GameId} round {Round} revealing hands", gameId, game.RoundNumber);
-            }
+            // Pasa al siguiente que tenga que jugar; al acabar la vuelta, a la
+            // fase siguiente o a revelar.
+            AvanzarTurnoLocked(game);
 
             _ = persistence.SaveAsync(game);
             return true;
@@ -235,6 +230,7 @@ public class GameService(
         lock (game.SyncLock)
         {
             if (game.Status != GameStatus.Revealing) return null;
+            if (game.Modo == ModoJuego.Apuestas) return RevelarApuestasLocked(game);
 
             // Quien salio a mitad de ronda sale ahora de la lista: su mano no
             // cuenta ni se lleva medalla.
@@ -364,9 +360,6 @@ public class GameService(
         AfterContinueDecisionLocked(game);
     }
 
-    private static bool RoundCompleteLocked(GameState game)
-        => game.CurrentTurnIndex >= game.StartPlayerIndex + game.Players.Count;
-
     // Sin humanos (los que han salido a mitad de ronda no cuentan) no hay
     // partida: se cierra y se borra su snapshot.
     private bool CloseIfNoHumansLocked(GameState game)
@@ -390,6 +383,11 @@ public class GameService(
 
     private void AfterContinueDecisionLocked(GameState game)
     {
+        // Con apuestas, si alguien se ha ido entre rondas puede quedar un solo
+        // jugador con fichas, o ningun humano: la partida termina ahi.
+        if (game.Modo == ModoJuego.Apuestas && !game.GameOver)
+            ComprobarFinApuestasLocked(game);
+
         if (game.GameOver)
         {
             _ = persistence.SaveAsync(game);
@@ -471,7 +469,17 @@ public class GameService(
                     player.ConnectionId = null;   // ya no recibe el estado (lleva su mano)
                     RefreshEmptySinceLocked(game);
                     if (CloseIfNoHumansLocked(game)) return true;
-                    if (game.Status == GameStatus.Playing && game.CurrentTurnPlayer?.Id == playerId)
+                    if (game.Status == GameStatus.Playing && game.Modo == ModoJuego.Apuestas)
+                    {
+                        // Cuenta como retirarse: lo que puso se queda en el
+                        // bote. Si era su turno, pasa al siguiente; si no, puede
+                        // que ya solo quede uno o que nadie deba igualar.
+                        player.TurnStatus = PlayerTurnStatus.Ready;
+                        if (game.CurrentTurnPlayer?.Id == playerId) AvanzarTurnoLocked(game);
+                        else SaltarTurnosLocked(game);
+                        _ = persistence.SaveAsync(game);
+                    }
+                    else if (game.Status == GameStatus.Playing && game.CurrentTurnPlayer?.Id == playerId)
                         SubmitDiscard(gameId, playerId, []);   // pasa y guarda
                     else
                         _ = persistence.SaveAsync(game);
@@ -507,6 +515,8 @@ public class GameService(
         {
             var player = game.CurrentTurnPlayer;
             if (player == null || !player.IsBot || game.Status != GameStatus.Playing) return false;
+
+            if (EsFaseDeApuesta(game)) return ApuestaDeBotLocked(game, player);
 
             // Si la estrategia falla, el bot pasa: mejor eso que dejar la mesa
             // parada para siempre en su turno.
@@ -739,7 +749,7 @@ public class GameService(
             // Entre rondas el plazo empieza de nuevo: el guardado puede haber
             // vencido con la API parada, y eso echaria a quien iba a pulsar.
             game.ContinueDeadline = game.Status != GameStatus.Finished ? null
-                : now + (game.Players.Any(p => !p.IsBot && p.WantsToContinue) && !game.GameOver ? ContinueGrace : ContinueTimeout);
+                : now + (game.Players.Any(p => !p.IsBot && !p.Eliminado && p.WantsToContinue) && !game.GameOver ? ContinueGrace : ContinueTimeout);
 
             _games[game.Id] = game;
             restored.Add(game);
@@ -778,6 +788,16 @@ public class GameService(
                     .Select(s => new SpectatorDto { Id = s.Id, Name = s.Name }).ToList(),
                 IAmSpectator = isSpectator,
                 Results = game.Status == GameStatus.Finished ? game.LastResults : null,
+                Modo = game.Modo,
+                Fase = game.Fase,
+                Bote = game.Bote,
+                Ante = game.Modo == ModoJuego.Apuestas ? ReglasApuestas.Ante(game.RoundNumber) : 0,
+                RondasParaSubirAnte = game.Modo == ModoJuego.Apuestas ? ReglasApuestas.RondasParaSubir(game.RoundNumber) : 0,
+                ApuestaMayor = EsFaseDeApuesta(game) ? ApuestaMayorLocked(game) : 0,
+                TopeApuesta = EsFaseDeApuesta(game) ? TopeLocked(game) : 0,
+                SubidaMinima = EsFaseDeApuesta(game) ? SubidaMinimaLocked(game) : 0,
+                SePuedeSubir = PuedeSubirLocked(game),
+                GanoSinEnsenar = game.GanoSinEnsenar,
                 Players = game.Players.Select(p => new PlayerDto
                 {
                     Id = p.Id,
@@ -793,12 +813,20 @@ public class GameService(
                     Thirds = p.Thirds,
                     TurnTimedOut = p.TurnTimedOut,
                     HasLeft = p.HasLeft,
-                    Hand = (forPlayerId == p.Id || game.Status == GameStatus.Revealing || game.Status == GameStatus.Finished)
+                    Hand = (forPlayerId == p.Id || ManoALaVistaLocked(game, p))
                         ? p.Hand.Select(c => new CardDto { Id = c.Id, Letter = c.Letter, Figure = c.Figure, Color = c.Color }).ToList()
                         : [],
                     Play = (forPlayerId == p.Id && game.Status == GameStatus.Playing && p.Hand.Count > 0)
                         ? scoringService.EvaluateHand(p.Id, p.Name, p.Hand)
-                        : null
+                        : null,
+                    Fichas = p.Fichas,
+                    ApuestaFase = p.ApuestaFase,
+                    Aportado = p.Aportado,
+                    Retirado = p.Retirado,
+                    Eliminado = p.Eliminado,
+                    UltimaAccion = p.UltimaAccion,
+                    GanadoRonda = p.GanadoRonda,
+                    Puesto = p.Puesto
                 }).ToList()
             };
         }
@@ -855,16 +883,17 @@ public class GameService(
     }
 
     // Desde el turno actual hasta el primer humano que aun tiene que jugar o
-    // el final de la ronda. Quien salio a mitad de ronda no corta la tanda: su
-    // turno se salta solo (ver SubmitDiscard).
+    // el final de la vuelta. Quien no juega (salio a mitad de ronda, se retiro
+    // o esta eliminado) no corta la tanda: su turno se salta solo. En una
+    // ronda de apuestas es una estimacion: una subida puede abrir la vuelta
+    // corta, pero el ritmo se fija al empezar la tanda y basta con eso.
     private static int BotsInARowLocked(GameState game)
     {
         var bots = 0;
-        for (var i = game.CurrentTurnIndex; i < game.StartPlayerIndex + game.Players.Count; i++)
+        for (var i = game.CurrentTurnIndex; i < FinDeFase(game); i++)
         {
-            var p = game.Players[i % game.Players.Count];
-            if (p.HasLeft) continue;
-            if (!p.IsBot) break;
+            if (!DebeActuar(game, i)) continue;
+            if (!game.Players[i % game.Players.Count].IsBot) break;
             bots++;
         }
         return bots;
@@ -895,7 +924,13 @@ public class GameService(
             // La marca va antes del pase: SubmitDiscard guarda la partida, y
             // puesta despues se quedaba fuera de ese guardado.
             player.TurnTimedOut = true;
-            if (!SubmitDiscard(gameId, playerId, []))
+            // En una ronda de apuestas el jugador iguala (o pasa si no debe
+            // nada): asi lo decidio el diseno del modo, para no perder la mano
+            // por un despiste. En el descarte, pasa como siempre.
+            var hecho = EsFaseDeApuesta(game)
+                ? Apostar(gameId, playerId, ApuestaMayorLocked(game) > player.ApuestaFase ? AccionApuesta.Igualar : AccionApuesta.Pasar, 0)
+                : SubmitDiscard(gameId, playerId, []);
+            if (!hecho)
             {
                 player.TurnTimedOut = false;
                 return (false, null);
@@ -912,18 +947,30 @@ public class GameService(
 
         foreach (var player in game.Players)
         {
-            var (drawn, remaining) = deckService.Draw(game.Deck, game.DiscardPile, HandSize);
-            player.Hand = drawn;
-            game.Deck = remaining;
             player.TurnStatus = PlayerTurnStatus.Thinking;
             player.Discarded = [];
             player.WantsToContinue = false;
             player.TurnTimedOut = false;
+            // Un eliminado sigue sentado pero ya no recibe cartas.
+            if (player.Eliminado)
+            {
+                player.Hand = [];
+                player.TurnStatus = PlayerTurnStatus.Ready;
+                player.WantsToContinue = true;
+                continue;
+            }
+            var (drawn, remaining) = deckService.Draw(game.Deck, game.DiscardPile, HandSize);
+            player.Hand = drawn;
+            game.Deck = remaining;
         }
+
+        if (game.Modo == ModoJuego.Apuestas) PonerAntesLocked(game);
 
         game.CurrentTurnIndex = game.StartPlayerIndex;
         game.Status = GameStatus.Playing;
         game.LastActivityAt = DateTimeOffset.UtcNow;
+        // El que abre la ronda puede estar eliminado: empieza el siguiente.
+        SaltarTurnosLocked(game);
 
         logger.LogInformation("Game {GameId} '{GameName}' round {Round} started with {Count} players",
             game.Id, game.Name, game.RoundNumber, game.Players.Count);
@@ -948,6 +995,7 @@ public class GameService(
         MaxPlayers = g.MaxPlayers,
         CreatorName = g.Players.FirstOrDefault(p => p.Id == g.CreatorId)?.Name ?? g.Players.FirstOrDefault()?.Name ?? "",
         IsPrivate = g.IsPrivate,
-        Unattended = IsUnattendedLocked(g, now)
+        Unattended = IsUnattendedLocked(g, now),
+        Modo = g.Modo
     };
 }
