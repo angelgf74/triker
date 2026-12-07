@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <!-- Pagina fija, sin scripts ni recursos de fuera: solo sus estilos y la
+         fuente de la app, que se sirve desde la propia web. La de la app la pone
+         deploy/csp.mjs al publicar. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Borrar tus datos — Triker</title>
+    <meta name="robots" content="index, follow" />
+    <style>
+        /* La letra y los colores de la app (css/app.css): esta pagina no carga
+           esa hoja, asi que se repiten aqui. Si cambian alli, cambian aqui. */
+        @font-face {
+            font-family: 'Nunito Sans';
+            font-style: normal; font-weight: 400 900; font-display: swap;
+            src: url('fonts/nunito-sans-latin.woff2') format('woff2');
+        }
+        :root { --bg:#1a1a2e; --bg2:#26284a; --accent:#f0c040; --text:#f3f2ec; --muted:#a8abc6; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background: var(--bg); color: var(--text);
+            font-family: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.65; padding: 1.5rem;
+        }
+        .wrap { max-width: 760px; margin: 0 auto; }
+        /* Titulos en el color del texto: el dorado queda para los enlaces, como en la app. */
+        h1 { font-size: 1.8rem; font-weight: 800; line-height: 1.2; margin: 0 0 .25rem; }
+        h2 { font-size: 1.2rem; font-weight: 800; margin: 2rem 0 .5rem; }
+        a { color: var(--accent); }
+        .updated { color: var(--muted); font-size: .9rem; margin-bottom: 1.5rem; }
+        ul { padding-left: 1.2rem; }
+        li { margin: .35rem 0; }
+        .card { background: var(--bg2); border-radius: 16px; padding: 1rem 1.25rem; margin-top: 1rem; }
+        code { background: rgba(255,255,255,.08); padding: .1rem .35rem; border-radius: 5px; }
+        table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+        th, td { text-align: left; vertical-align: top; padding: .5rem .4rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+        th { color: var(--muted); font-weight: 700; }
+        .tabla { overflow-x: auto; }
+        footer { color: var(--muted); font-size: .85rem; margin-top: 2.5rem; border-top: 1px solid rgba(255,255,255,.1); padding-top: 1rem; }
+    </style>
+</head>
+<body>
+<!-- La página que Play pide para borrar los datos: tiene que abrirse sin instalar la
+     app, nombrarla y explicar los pasos, qué se borra y qué se conserva. Las cifras
+     salen de Triker.Api (GameService: FinishedGameTtl, ActiveGameTtl, EmptyRoomTtl),
+     de journald y logrotate del servidor y de WebAnalytics; si cambian allí, cambian
+     aquí y en privacidad.html. -->
+<div class="wrap">
+    <h1>Borrar tus datos de Triker</h1>
+    <p class="updated">App Triker (com.angelgf.triker), de Ángel G. F. · Última actualización: 7 de diciembre de 2026</p>
+
+    <div class="card">
+        Triker no tiene cuentas: no hay nada que dar de baja. Lo que guarda de ti el servidor
+        se borra solo en pocas horas o semanas (lo verás abajo). Si quieres que se borre antes,
+        escríbenos.
+    </div>
+
+    <h2>1. Lo que puedes borrar tú</h2>
+    <ol>
+        <li>Sal de las partidas en las que estés («Salir de la mesa»). Una partida se borra del
+            servidor como mucho 30 minutos después de terminar.</li>
+        <li>Borra los datos guardados en tu dispositivo (tu alias, preferencias y asientos):
+            <ul>
+                <li>En la app Android: <em>Ajustes &rarr; Aplicaciones &rarr; Triker &rarr;
+                    Almacenamiento &rarr; Borrar datos</em>.</li>
+                <li>En el navegador: borra los datos del sitio
+                    <code>triker-app.angelgf.com.es</code> en la configuración de privacidad.</li>
+            </ul>
+        </li>
+    </ol>
+
+    <h2>2. Pedir que borremos el resto</h2>
+    <ol>
+        <li>Escribe a <a href="mailto:angelgf@gmail.com?subject=Borrar%20mis%20datos%20de%20Triker">angelgf@gmail.com</a>
+            con el asunto «Borrar mis datos de Triker».</li>
+        <li>Indica el alias que usaste, el nombre de la partida si lo recuerdas y la fecha
+            aproximada en que jugaste. Si nos escribiste por el buzón de sugerencias, el email
+            que pusiste.</li>
+        <li>Borramos lo que encontremos y te respondemos en un mes como máximo.</li>
+    </ol>
+
+    <h2>3. Qué se borra y qué se conserva</h2>
+    <div class="tabla">
+    <table>
+        <thead><tr><th>Dato</th><th>Dónde</th><th>Si no pides nada</th></tr></thead>
+        <tbody>
+            <tr><td>Alias, preferencias y asientos</td><td>Tu dispositivo</td><td>Hasta que borres los datos de la app o del navegador</td></tr>
+            <tr><td>Partida: alias, nombre de partida, cartas, apuestas</td><td>Servidor</td><td>Se borra sola: 30 min tras terminar, 2 h sin actividad, o 30 min si es una sala vacía</td></tr>
+            <tr><td>IP de quien crea una partida</td><td>Memoria del servidor</td><td>Mientras la partida está abierta</td></tr>
+            <tr><td>Registros del juego (alias y nombre de partida)</td><td>Servidor</td><td>2 semanas</td></tr>
+            <tr><td>Registros de peticiones (IP, navegador, dirección pedida)</td><td>Servidor</td><td>Últimos 14 días con actividad (unas 3 semanas)</td></tr>
+            <tr><td>Sugerencias (email y texto)</td><td>Servidor</td><td>Hasta que las atendemos</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h2>4. Lo que no podemos borrar nosotros</h2>
+    <ul>
+        <li><strong>Publicidad:</strong> los datos de los anuncios de la app los trata Google
+            (AdMob). Puedes restablecer tu identificador de publicidad en
+            <em>Ajustes &rarr; Google &rarr; Anuncios</em> y pedir a Google sus datos desde
+            <a href="https://myaccount.google.com/data-and-privacy" target="_blank" rel="noopener">tu cuenta de Google</a>.</li>
+        <li><strong>Analítica de la web:</strong> no guarda identificadores ni la IP completa,
+            así que no podemos saber qué visitas son tuyas. Se borra sola a los 12 meses. La app
+            Android no la usa.</li>
+    </ul>
+
+    <footer><a href="privacidad.html">Política de privacidad</a> · <a href="./">Volver al juego</a></footer>
+</div>
+</body>
+</html>

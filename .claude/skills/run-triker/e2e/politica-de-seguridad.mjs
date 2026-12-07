@@ -67,8 +67,8 @@ try {
   // Si se la pone a la fuente, la precarga pide un fichero y el CSS otro, y se baja dos veces.
   await page.waitForTimeout(1500);
   ok(fuentes.length === 1, `y se baja una sola vez: la precarga y el CSS piden el mismo fichero (${fuentes.join(', ') || 'ninguno'})`);
-  ok(await page.evaluate(() => window.__tracker === 1), 'el script de analítica se ejecuta');
-  ok(await espera(page.waitForFunction(() => window.__visita === 1, null, { timeout: 5000 })), 'y puede enviar su visita');
+  // Con el puente de la app la analítica no se carga (js/analitica.js); en el navegador, en D.
+  ok(await page.evaluate(() => window.__tracker === undefined) && !enviadas.some((e) => /analítica/.test(e)), 'dentro de la app no se carga la analítica');
   ok(await espera(page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r), null, { timeout: 8000 })), 'el service worker se registra');
 
   console.log('== B. Recorrido completo ==');
@@ -121,6 +121,26 @@ try {
   ok(colado.imagen === false, 'ni sacarlos pidiendo una imagen a otro sitio');
   const intentadas = cortadas.filter((c) => /ajeno\.example/.test(c));
   ok(intentadas.length === 0, `y lo corta el navegador antes de salir a la red (${intentadas.length} peticiones llegaron a intentarse)`);
+
+  console.log('== D. En el navegador, sin la app: la analítica ==');
+  const ctxWeb = await browser.newContext({ ...MOVIL });
+  await simularProduccion(ctxWeb, carpetaWeb, {
+    web: WEB_REAL, api: API_REAL,
+    otros: {
+      [ANALITICA]: (req) => /tracker.js/.test(req.url())
+        ? { status: 200, contentType: 'text/javascript', body: `window.__tracker = 1; fetch('${ANALITICA}/api/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function () { window.__visita = 1; }, function () { window.__visita = 0; });` }
+        : { status: 200, contentType: 'application/json', body: '{}' },
+    },
+  });
+  await ctxWeb.addInitScript(vigilarCsp);
+  const web = await ctxWeb.newPage();
+  await web.goto(WEB_REAL + '/', { waitUntil: 'load' });
+  await espera(web.waitForSelector('.lobby .game-title', { timeout: 60_000 }));
+  ok(await espera(web.waitForFunction(() => window.__tracker === 1, null, { timeout: 5000 })), 'el script de analítica se ejecuta: la política deja su origen, que lee de data-tracker');
+  ok(await espera(web.waitForFunction(() => window.__visita === 1, null, { timeout: 5000 })), 'y puede enviar su visita');
+  const cortesWeb = await web.evaluate(() => window.__csp ?? []);
+  ok(cortesWeb.length === 0, `sin violaciones de la política en el navegador${cortesWeb.length ? ': ' + cortesWeb.join(' | ') : ''}`);
+  await ctxWeb.close();
 } catch (e) {
   fallar(e);
 } finally {
