@@ -41,7 +41,7 @@ public class GamesController(GameService gameService, InactivityService inactivi
         if (ip != null && gameService.OpenGamesFrom(ip) >= Limites.PartidasPorIp)
             return StatusCode(StatusCodes.Status429TooManyRequests, "Hay demasiadas partidas abiertas desde tu conexión. Termina alguna o espera a que se cierren.");
 
-        var created = gameService.CreateGame(gameName, playerName, req.TargetWins, req.IsPrivate, req.Bots, ip);
+        var created = gameService.CreateGame(gameName, playerName, req.TargetWins, req.IsPrivate, req.Bots, ip, req.Modo);
         if (created is null)
             return StatusCode(StatusCodes.Status503ServiceUnavailable, "Hay demasiadas partidas abiertas. Prueba dentro de un rato.");
         var (game, player) = created.Value;
@@ -127,6 +127,21 @@ public class GamesController(GameService gameService, InactivityService inactivi
             return BadRequest("No se puede descartar ahora");
 
         // Despues de validar y solo el de este jugador (ver InactivityService).
+        inactivity.CancelTurnTimer(gameId, playerId);
+        await inactivity.ProcessBotsAndBroadcast(gameId);
+        return Ok();
+    }
+
+    // Pasar, igualar, subir o retirarse en una ronda de apuestas. El servidor
+    // decide si vale: tu turno, una accion permitida en ese momento y una
+    // subida entre la minima y el tope de la mesa.
+    [HttpPost("{gameId}/bet")]
+    public async Task<ActionResult> Bet(Guid gameId, [FromQuery] Guid playerId, [FromBody] ApuestaRequest req)
+    {
+        if (GameForPlayer(gameId, playerId) == null) return NotFound();
+        if (!gameService.Apostar(gameId, playerId, req.Accion, req.Cantidad))
+            return BadRequest("No se puede apostar eso ahora");
+
         inactivity.CancelTurnTimer(gameId, playerId);
         await inactivity.ProcessBotsAndBroadcast(gameId);
         return Ok();

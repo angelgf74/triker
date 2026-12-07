@@ -60,6 +60,15 @@ public class ApiService(HttpClient http, JsonSerializerOptions json)
         return codigo is >= 400 and < 500 and not 429 ? ResultadoEnvio.Rechazado : ResultadoEnvio.SinConexion;
     }
 
+    public async Task<ResultadoEnvio> Bet(Asiento a, ApuestaRequest req)
+    {
+        var res = await Enviar(Peticion(HttpMethod.Post, $"api/games/{a.GameId}/bet?playerId={a.Id}", a, req));
+        if (res == null) return ResultadoEnvio.SinConexion;
+        if (res.IsSuccessStatusCode) return ResultadoEnvio.Ok;
+        var codigo = (int)res.StatusCode;
+        return codigo is >= 400 and < 500 and not 429 ? ResultadoEnvio.Rechazado : ResultadoEnvio.SinConexion;
+    }
+
     public Task<bool> Continue(Asiento a, ContinueRequest req)
         => Ok(Peticion(HttpMethod.Post, $"api/games/{a.GameId}/continue?playerId={a.Id}", a, req));
 

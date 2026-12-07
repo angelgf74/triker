@@ -14,52 +14,8 @@
 // Vale contra producción: crea cuatro mesas y sale de ellas. Lo de «sin conexión» corta la
 // API solo en el navegador de la prueba, y la meta de una victoria solo la pide ese navegador.
 import { randomUUID } from 'node:crypto';
-import { chromium, WEB, API, MOVIL, RUTA_CREAR, ok, espera, fallar, terminar } from './lib/comun.mjs';
+import { chromium, WEB, API, MOVIL, RUTA_CREAR, ok, espera, fallar, terminar, textosSinContraste as flojos } from './lib/comun.mjs';
 
-const flojos = (page) => page.evaluate(() => {
-  const rgba = (s) => { const m = s.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m[3] ?? 1 }; };
-  const sobre = (c, f) => ({ r: c.r * c.a + f.r * (1 - c.a), g: c.g * c.a + f.g * (1 - c.a), b: c.b * c.a + f.b * (1 - c.a), a: 1 });
-  const luz = ({ r, g, b }) => { const [x, y, z] = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
-  const hex = ({ r, g, b }) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-  const vistos = new Map();
-  for (const e of document.querySelectorAll('body *')) {
-    if (e.closest('.card, .help-mini-card') || e.closest('svg') || e.closest(':disabled')) continue;
-    const texto = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
-    if (!/[\p{L}\p{N}\p{Sm}]/u.test(texto)) continue;   // sin letras, cifras ni un «+»: vacío, un signo o un emoji
-    const caja = e.getBoundingClientRect();
-    if (caja.width === 0 || caja.height === 0) continue;
-    const s = getComputedStyle(e);
-    // El logo: letras transparentes sobre un degradado propio.
-    if (s.visibility === 'hidden' || s.webkitTextFillColor === 'rgba(0, 0, 0, 0)') continue;
-    // El fondo de verdad: las capas de color de los antepasados, de fuera adentro. Un
-    // degradado va encima del color de su caja y cambia de un extremo a otro, así que
-    // cuenta cada uno de sus colores y vale el peor.
-    const capas = []; let opacidad = 1;
-    for (let p = e; p; p = p.parentElement) {
-      const ps = getComputedStyle(p);
-      const paradas = /gradient\(/.test(ps.backgroundImage) ? (ps.backgroundImage.match(/rgba?\([^)]*\)/g) ?? []).map(rgba) : [];
-      capas.unshift({ color: rgba(ps.backgroundColor), paradas });
-      opacidad *= parseFloat(ps.opacity);
-    }
-    let fondos = [{ r: 255, g: 255, b: 255, a: 1 }];
-    for (const { color, paradas } of capas) {
-      fondos = fondos.map((f) => sobre(color, f));
-      if (paradas.length) fondos = fondos.flatMap((f) => paradas.map((q) => sobre(q, f)));
-    }
-    const tinta = rgba(s.color); tinta.a *= opacidad;
-    const peor = fondos.map((fondo) => {
-      const pintado = sobre(tinta, fondo);
-      const [a, b] = [luz(pintado), luz(fondo)].sort((x, y) => y - x);
-      return { c: (a + 0.05) / (b + 0.05), fondo, pintado };
-    }).sort((x, y) => x.c - y.c)[0];
-    const { c, fondo, pintado } = peor;
-    const px = parseFloat(s.fontSize), grande = px >= 24 || (px >= 18.66 && parseInt(s.fontWeight) >= 700);
-    if (c >= (grande ? 3 : 4.5)) continue;
-    const clave = `${(e.className || e.tagName).toString().trim().slice(0, 36)} ${hex(pintado)} sobre ${hex(fondo)}`;
-    if (!vistos.has(clave)) vistos.set(clave, `«${texto.slice(0, 24)}» ${c.toFixed(2)}:1 (${clave}, ${px} px)`);
-  }
-  return [...vistos.values()].sort();
-});
 const medir = async (page, donde) => {
   await page.mouse.move(0, 0);       // sin :hover pegado a lo último que se tocó
   await page.waitForTimeout(450);    // y con las transiciones de color acabadas

@@ -1526,3 +1526,43 @@ body.colorblind .hmc-cb { display: block; }
         scroll-behavior: auto !important;
     }
 }
+
+/* ===== MODO APUESTAS =====
+   Todo sobre el tapete de tu zona (.my-area) o en los asientos. Los textos
+   secundarios van en #d5dee8 sobre el tapete y en --texto-suave sobre el
+   fondo, como el resto. Las fichas y el bote no llevan dorado: el dorado es
+   la accion principal y lo que es tuyo o gana (aqui, «+N» del que cobra). */
+.apuestas-fila {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.9rem;
+    font-size: 0.9rem; color: #d5dee8;
+}
+.apuestas-fila strong { color: var(--texto); font-variant-numeric: tabular-nums; }
+.apuestas-fase {
+    font-weight: 700; color: var(--texto);
+    padding: 0.1rem 0.6rem; border-radius: 20px; border: 1px solid var(--linea-fuerte);
+}
+.apuestas-aviso { font-size: 0.9rem; color: #d5dee8; margin: 0; }
+
+.apuesta-controls { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.apuesta-controls .btn-apuesta-principal { margin-top: 0; }
+.subida { display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-wrap: wrap; }
+.btn-paso {
+    width: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; line-height: 1;
+}
+.subida-cantidad {
+    min-width: 2.6rem; text-align: center; font-weight: 800; font-size: 1.05rem;
+    color: var(--texto); font-variant-numeric: tabular-nums;
+}
+.btn-subir { padding-left: 1rem; padding-right: 1rem; }
+.btn-retirarse { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+
+.op-fichas {
+    font-size: 0.8rem; font-weight: 700; color: var(--texto);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.op-fichas::after { content: " fichas"; font-weight: 400; color: var(--texto-suave); }
+.asientos .op-fichas::after { content: ""; }
+
+.rs-balance { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.rs-ganado { margin-left: auto; font-weight: 800; color: var(--acento); font-variant-numeric: tabular-nums; }
+.create-form-note { font-size: 0.85rem; color: var(--texto-suave); margin: 0; line-height: 1.4; }

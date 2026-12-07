@@ -31,6 +31,23 @@ public class PlayerState
     // Salio a mitad de ronda (GameService.LeaveGame): sigue en la lista hasta
     // revelar para no mover el orden de turnos, pero ya no es su asiento.
     public bool HasLeft { get; set; } = false;
+
+    // ── Modo Apuestas (ver ReglasApuestas) ──
+    public int Fichas { get; set; }
+    // Fichas con que empezo la ronda, antes del ante: ordena a los que quedan
+    // eliminados en la misma ronda.
+    public int FichasInicio { get; set; }
+    // Lo apostado en la fase actual (sin el ante) y lo puesto en el bote en
+    // toda la ronda (con el ante).
+    public int ApuestaFase { get; set; }
+    public int Aportado { get; set; }
+    public bool Retirado { get; set; }
+    // Eliminado sigue sentado a la mesa (puede quedarse mirando), pero ya no
+    // recibe cartas ni juega.
+    public bool Eliminado { get; set; }
+    public AccionApuesta? UltimaAccion { get; set; }
+    public int GanadoRonda { get; set; }
+    public int? Puesto { get; set; }
 }
 
 public class SpectatorState
@@ -84,6 +101,17 @@ public class GameState
     // estado (y en el snapshot) para que quien recarga en la pantalla de
     // resultados la recupere.
     public List<HandResultDto>? LastResults { get; set; }
+
+    // ── Modo Apuestas ──
+    // Un snapshot guardado antes de que hubiera modos no trae Modo: se carga
+    // como Estandar, el valor por defecto.
+    public ModoJuego Modo { get; set; } = ModoJuego.Estandar;
+    public FaseRonda Fase { get; set; } = FaseRonda.Descarte;
+    // Se queda en el bote lo que puso quien sale a mitad de ronda: por eso se
+    // lleva aparte y no como suma de lo aportado por los que siguen sentados.
+    public int Bote { get; set; }
+    public bool FichasRepartidas { get; set; }
+    public bool GanoSinEnsenar { get; set; }
 
     // Todo lo que lee o cambia la partida lo hace con este cerrojo: las
     // peticiones HTTP, los temporizadores y el hub llegan en hilos distintos.
