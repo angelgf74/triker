@@ -53,6 +53,11 @@ try {
   await page.click('.btn-help');
   await page.waitForSelector('.help-modal');
   await dedo(page, 'diálogo de ayuda');
+  for (const [i, nombre] of [[1, 'jugadas'], [2, 'apuestas']]) {
+    await page.click(`#help-tab-${i}`);
+    await page.waitForSelector(`#help-tab-${i}[aria-selected="true"]`);
+    await dedo(page, `diálogo de ayuda, pestaña de ${nombre}`);
+  }
   await page.click('.help-close');
   await page.click('.btn-sug');
   await page.waitForSelector('.sug-modal');

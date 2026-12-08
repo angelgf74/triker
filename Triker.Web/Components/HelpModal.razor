@@ -3,171 +3,155 @@
     <div class="help-overlay" @onclick="Close" @onkeydown="OnKey">
         <div class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title"
              tabindex="-1" @ref="_dialogo" @onclick:stopPropagation>
-            <button class="help-close" @onclick="Close" aria-label="Cerrar la ayuda">✕</button>
-            <p class="game-title help-logo" aria-hidden="true">
-                TRI<span class="mirror-k game-title">K</span>KER
-            </p>
-            <h2 class="help-title" id="help-title">¿Cómo se juega?</h2>
+            <div class="help-cabecera">
+                <h2 class="help-title" id="help-title">¿Cómo se juega?</h2>
+                <button class="help-close" @onclick="Close" aria-label="Cerrar la ayuda">✕</button>
+            </div>
 
-            @* Arriba y no al final: quien lo necesita no puede distinguir las
-               cartas hasta activarlo, y al final quedaba a 2.700 px en movil. *@
-            <label class="help-accessibility help-accessibility-top">
-                <input type="checkbox" checked="@A11y.ColorBlind" @onchange="ToggleColorBlind" />
-                <span>
-                    <strong>Modo daltónico</strong> — añade a cada carta el código de su color
-                    (RJ, VD, AZ, CY, MG, NG, NJ, MR), para no depender del tono.
-                </span>
-            </label>
+            @* Tres pestañas en vez de una columna de 2.700 px en el móvil: la primera
+               cabe en una pantalla y las otras dos se abren cuando hacen falta. *@
+            <div class="help-pestanas" role="tablist" aria-label="Secciones de la ayuda">
+                @for (var i = 0; i < Pestanas.Length; i++)
+                {
+                    var n = i;
+                    <button class="help-pestana" role="tab" id="help-tab-@n" aria-controls="help-panel"
+                            aria-selected="@(n == _pestana ? "true" : "false")" @onclick="() => _pestana = n">@Pestanas[n]</button>
+                }
+            </div>
 
-            <!-- OBJETIVO -->
-            <section class="help-section">
-                <h3>El objetivo</h3>
-                <p>Consigue la mejor mano posible con tus 5 cartas. Cuando todos los jugadores hayan
-                terminado su turno, las manos se revelan y <strong>gana quien tenga la jugada más alta
-                según la jerarquía</strong>. Solo hay empate si dos jugadores tienen exactamente la misma jugada.</p>
-            </section>
+            <div class="help-panel" id="help-panel" role="tabpanel" aria-labelledby="help-tab-@_pestana">
+            @if (_pestana == 0)
+            {
+                @* Arriba y no al final: quien lo necesita no puede distinguir las
+                   cartas hasta activarlo. *@
+                <label class="help-accessibility help-accessibility-top">
+                    <input type="checkbox" checked="@A11y.ColorBlind" @onchange="ToggleColorBlind" />
+                    <span><strong>Modo daltónico</strong> <span class="help-suave">· cada carta lleva el código de su color</span></span>
+                </label>
 
-            <!-- CARTAS -->
-            <section class="help-section">
-                <h3>Las cartas</h3>
-                <p>Cada carta tiene <strong>3 características</strong>: letra, figura y color.
-                Hay 8 valores posibles para cada una, lo que da una baraja de <strong>512 cartas únicas</strong>.</p>
-                <div class="help-params">
-                    <div class="help-param">
-                        <span class="help-param-name">Letra</span>
-                        <span class="help-param-vals">T · R · I · K · E · A · G · F</span>
+                <section class="help-section">
+                    <h3>El objetivo</h3>
+                    <p class="help-destacado">Consigue con tus 5 cartas la <strong>jugada más alta</strong> de la mesa.
+                    Solo hay empate si dos jugadores tienen la misma jugada.</p>
+                </section>
+
+                <section class="help-section">
+                    <h3>Una carta, tres rasgos</h3>
+                    <div class="help-anatomia">
+                        <div class="help-carta color-blue" aria-hidden="true">
+                            <span class="hc-lt">K</span><span class="hc-fig">★</span><span class="hmc-cb">AZ</span>
+                        </div>
+                        <dl class="help-rasgos">
+                            <dt>Letra</dt><dd>K</dd>
+                            <dt>Figura</dt><dd>★</dd>
+                            <dt>Color</dt><dd>Azul</dd>
+                        </dl>
                     </div>
-                    <div class="help-param">
-                        <span class="help-param-name">Figura</span>
-                        <span class="help-param-vals help-figures">● ■ ★ ▲ ♥ ♣ ♦ ♠</span>
-                    </div>
-                    <div class="help-param">
-                        <span class="help-param-name">Color</span>
-                        <span class="help-param-vals">
-                            <span style="color:#e53935">■</span> Rojo <span class="cb-code">RJ</span> &nbsp;
-                            <span style="color:#43A047">■</span> Verde <span class="cb-code">VD</span> &nbsp;
-                            <span style="color:#1E88E5">■</span> Azul <span class="cb-code">AZ</span> &nbsp;
-                            <span style="color:#0097A7">■</span> Cyan <span class="cb-code">CY</span> &nbsp;
-                            <span style="color:#9C27B0">■</span> Magenta <span class="cb-code">MG</span> &nbsp;
-                            <span style="color:#212121">■</span> Negro <span class="cb-code">NG</span> &nbsp;
-                            <span style="color:#F57C00">■</span> Naranja <span class="cb-code">NJ</span> &nbsp;
-                            <span style="color:#795548">■</span> Marrón <span class="cb-code">MR</span>
-                        </span>
-                    </div>
+                    <p class="help-suave">8 valores de cada rasgo: 512 cartas, todas distintas.</p>
+                    <dl class="help-leyenda">
+                        <dt>Letras</dt><dd>T · R · I · K · E · A · G · F</dd>
+                        <dt>Figuras</dt><dd class="help-figures">● ■ ★ ▲ ♥ ♣ ♦ ♠</dd>
+                        <dt>Colores</dt><dd class="help-colores">
+                            @foreach (var (hex, nombre, codigo) in Colores)
+                            {
+                                <span class="help-color"><span style="color:@hex" aria-hidden="true">■</span> @nombre <span class="cb-code">@codigo</span></span>
+                            }
+                        </dd>
+                    </dl>
+                </section>
+
+                <section class="help-section">
+                    <h3>Tu turno, en tres pasos</h3>
+                    <ol class="help-pasos">
+                        <li><span>Recibes <strong>5 cartas</strong>.</span></li>
+                        <li><span>Toca las que no te sirven y pulsa <strong>Descartar</strong>: te llegan otras tantas.
+                            Si te gusta tu mano, no toques ninguna y pulsa <strong>Pasar</strong>.</span></li>
+                        <li><span>Cuando todos han jugado, se enseñan las manos y gana la jugada más alta.</span></li>
+                    </ol>
+                </section>
+
+                <button class="btn-primary help-siguiente" @onclick="() => _pestana = 1">Ver las 16 jugadas</button>
+            }
+            else if (_pestana == 1)
+            {
+                <p class="help-destacado">Una jugada son <strong>2 o más cartas que comparten un rasgo</strong>:
+                letra, figura o color. Si comparten dos, la jugada es <strong>fuerte</strong>.</p>
+
+                <div class="help-debil-fuerte">
+                    @foreach (var (nombre, desc, mano) in DebilFuerte)
+                    {
+                        <div class="help-ejemplo">
+                            <MiniMano Cartas="@mano" />
+                            <span class="help-ej-nombre">@nombre</span>
+                            <span class="help-ej-desc">@desc</span>
+                        </div>
+                    }
                 </div>
-            </section>
 
-            <!-- MECÁNICA -->
-            <section class="help-section">
-                <h3>Tu turno</h3>
-                <ol class="help-steps">
-                    <li>Al empezar recibes <strong>5 cartas</strong>.</li>
-                    <li>Cuando sea tu turno, selecciona las cartas que no te interesen y pulsa <em>Descartar</em>. Recibirás al momento el mismo número de cartas nuevas.</li>
-                    <li>Si estás contento con tu mano, no selecciones ninguna y pulsa <em>Pasar</em>.</li>
-                    <li>Cuando todos han jugado, las manos se revelan y gana la jugada más alta.</li>
-                </ol>
-            </section>
+                <p class="help-suave">Puedes juntar varias jugadas si no comparten cartas: el juego elige
+                la combinación que da la jugada más alta.</p>
 
-            <!-- MODO APUESTAS -->
-            <section class="help-section">
-                <h3>Modo apuestas</h3>
-                <p>Las mismas cartas y jugadas, pero con fichas. Cada jugador empieza con <strong>100</strong>.</p>
-                <ol class="help-steps">
-                    <li>Antes de repartir, todos ponen el <em>ante</em> en el bote: 2 fichas, que se doblan cada 5 rondas.</li>
-                    <li>Primera apuesta: en tu turno puedes <em>pasar</em>, <em>subir</em> o <em>retirarte</em>. Si alguien sube, quien no haya igualado puede <em>igualar</em> o retirarse.</li>
-                    <li>Después se descarta, como siempre, y hay una segunda apuesta.</li>
-                    <li>La mejor jugada entre los que no se han retirado se lleva el bote; si empatan, se reparte. Si todos los demás se retiran, te lo llevas sin enseñar tus cartas.</li>
-                    <li>Nadie puede subir más de lo que le queda al que menos fichas tiene. Quien no puede pagar el ante queda eliminado, y gana el último con fichas.</li>
-                </ol>
-            </section>
+                <section class="help-section">
+                    <h3>De mejor a peor</h3>
+                    <ol class="help-escala">
+                        @for (var i = 0; i < Escala.Length; i++)
+                        {
+                            var (nombre, desc, mano) = Escala[i];
+                            <li class="@(i == 0 ? "help-escala-cima" : "")">
+                                <span class="help-escala-n">@(i + 1)</span>
+                                <span class="help-escala-texto"><strong>@nombre</strong><span>@desc</span></span>
+                                <MiniMano Cartas="@mano" Chica="true" />
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+            else
+            {
+                <p class="help-destacado">Las mismas cartas y jugadas, pero con fichas. Empiezas con <strong>100</strong>
+                y gana el último que conserve fichas.</p>
 
-            <!-- JUGADAS -->
-            <section class="help-section">
-                <h3>Las jugadas</h3>
-                <p>Una jugada es un grupo de <strong>2 o más cartas que comparten alguna característica</strong>
-                (letra, figura o color). Puedes combinar varias jugadas a la vez siempre que no usen las mismas cartas —
-                el juego elige automáticamente la combinación que da la jugada más alta.</p>
-                <p class="help-note">Débil = comparten 1 característica &nbsp;·&nbsp; Fuerte = comparten 2 características</p>
+                <section class="help-section">
+                    <h3>Una ronda, fase a fase</h3>
+                    <ol class="help-fases">
+                        <li><strong>Ante</strong><span>Todos ponen 2 fichas en el bote. Se dobla cada 5 rondas.</span></li>
+                        <li><strong>Primera apuesta</strong><span>Pasas, subes o te retiras. Si alguien sube, quien no haya igualado iguala o se retira.</span></li>
+                        <li><strong>Descarte</strong><span>Como siempre: cambias las cartas que no te sirven, o pasas.</span></li>
+                        <li><strong>Segunda apuesta</strong><span>Igual que la primera, ya con tu mano definitiva.</span></li>
+                        <li><strong>Se enseñan las manos</strong><span>La mejor jugada entre los que no se han retirado se lleva el bote; un empate lo reparte. Si todos se retiran menos tú, cobras sin enseñar.</span></li>
+                    </ol>
+                </section>
 
-                <div class="help-table-wrap">
-                    <table class="help-table help-hands-table">
-                        <thead>
-                            <tr><th>#</th><th>Jugada</th><th>Descripción</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>1</td><td>Retriker Fuerte</td><td>Las 5 cartas comparten 2 características</td></tr>
-                            <tr><td>2</td><td>Triker Fuerte</td><td>4 cartas comparten 2 características</td></tr>
-                            <tr><td>3</td><td>Retriker</td><td>Las 5 cartas comparten 1 característica</td></tr>
-                            <tr><td>4</td><td>Full Fuerte</td><td>Trío Fuerte y Pareja Fuerte</td></tr>
-                            <tr><td>5</td><td>Triker</td><td>4 cartas comparten 1 característica</td></tr>
-                            <tr><td>6</td><td>Full Mixto 1</td><td>Trío Fuerte y Pareja</td></tr>
-                            <tr><td>7</td><td>Trío Fuerte</td><td>3 cartas comparten 2 características</td></tr>
-                            <tr><td>8</td><td>Full Mixto 2</td><td>Trío y Pareja Fuerte</td></tr>
-                            <tr><td>9</td><td>Full</td><td>Trío y Pareja</td></tr>
-                            <tr><td>10</td><td>Trío</td><td>3 cartas comparten 1 característica</td></tr>
-                            <tr><td>11</td><td>Doble Pareja Fuerte</td><td>Dos Parejas Fuertes</td></tr>
-                            <tr><td>12</td><td>Doble Pareja Mixta</td><td>Pareja Fuerte y Pareja</td></tr>
-                            <tr><td>13</td><td>Pareja Fuerte</td><td>2 cartas comparten 2 características</td></tr>
-                            <tr><td>14</td><td>Doble Pareja</td><td>Dos Parejas</td></tr>
-                            <tr><td>15</td><td>Pareja</td><td>2 cartas comparten 1 característica</td></tr>
-                            <tr class="row-special"><td>16</td><td>Sin jugada</td><td>Ninguna carta comparte característica con otra</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- EJEMPLOS VISUALES -->
-            <section class="help-section">
-                <h3>Ejemplos visuales</h3>
-
-                <div class="help-examples-row">
-
-                    <div class="help-example">
-                        <div class="help-mini-hand">
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">■</span><span class="hmc-cb">RJ</span></div>
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">♥</span><span class="hmc-cb">RJ</span></div>
+                <section class="help-section">
+                    <h3>Tus botones</h3>
+                    <div class="help-botones">
+                        @* Un dibujo de los controles de la mesa, no controles: aria-hidden y
+                           sin <button>, para que nadie intente pulsarlos aquí. *@
+                        <div class="help-botones-fila" aria-hidden="true">
+                            <span class="help-boton-falso">Retirarse</span>
+                            <span class="help-boton-falso help-boton-dorado">Igualar 6</span>
                         </div>
-                        <span class="help-ex-label">Pareja Fuerte</span>
-                        <span class="help-ex-desc">Letra T + Color Rojo</span>
-                    </div>
-
-                    <div class="help-example">
-                        <div class="help-mini-hand">
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">■</span><span class="hmc-cb">RJ</span></div>
-                            <div class="help-mini-card color-green"><span class="hmc-lt">T</span><span class="hmc-fig">♥</span><span class="hmc-cb">VD</span></div>
+                        <div class="help-botones-subida" aria-hidden="true">
+                            Subida <span class="help-redondo">−</span> <strong>0</strong> <span class="help-redondo">+</span>
                         </div>
-                        <span class="help-ex-label">Pareja</span>
-                        <span class="help-ex-desc">Solo Letra T</span>
+                        <ul>
+                            <li>El botón dorado dice lo que harás: <strong>Pasar</strong>, <strong>Igualar</strong> lo que debes o <strong>Subir</strong>.</li>
+                            <li>Con <strong>+</strong> eliges cuánto subes; empieza en la subida mínima, el ante.</li>
+                            <li><strong>Retirarse</strong> solo aparece si debes fichas. Pierdes lo apostado.</li>
+                        </ul>
                     </div>
+                </section>
 
-                    <div class="help-example">
-                        <div class="help-mini-hand">
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">■</span><span class="hmc-cb">RJ</span></div>
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">♥</span><span class="hmc-cb">RJ</span></div>
-                            <span class="help-ex-plus">+</span>
-                            <div class="help-mini-card color-cyan"><span class="hmc-lt">I</span><span class="hmc-fig">★</span><span class="hmc-cb">CY</span></div>
-                            <div class="help-mini-card color-cyan"><span class="hmc-lt">E</span><span class="hmc-fig">●</span><span class="hmc-cb">CY</span></div>
-                            <div class="help-mini-card color-cyan"><span class="hmc-lt">T</span><span class="hmc-fig">▲</span><span class="hmc-cb">CY</span></div>
-                        </div>
-                        <span class="help-ex-label">Full Mixto 2</span>
-                        <span class="help-ex-desc">Pareja Fuerte + Trío Débil</span>
-                    </div>
-
-                    <div class="help-example">
-                        <div class="help-mini-hand">
-                            <div class="help-mini-card color-red"><span class="hmc-lt">T</span><span class="hmc-fig">■</span><span class="hmc-cb">RJ</span></div>
-                            <div class="help-mini-card color-green"><span class="hmc-lt">R</span><span class="hmc-fig">♥</span><span class="hmc-cb">VD</span></div>
-                            <div class="help-mini-card color-blue"><span class="hmc-lt">I</span><span class="hmc-fig">●</span><span class="hmc-cb">AZ</span></div>
-                            <div class="help-mini-card color-cyan"><span class="hmc-lt">K</span><span class="hmc-fig">▲</span><span class="hmc-cb">CY</span></div>
-                            <div class="help-mini-card color-magenta"><span class="hmc-lt">E</span><span class="hmc-fig">★</span><span class="hmc-cb">MG</span></div>
-                        </div>
-                        <span class="help-ex-label">Sin jugada</span>
-                        <span class="help-ex-desc">Ninguna carta comparte característica con otra</span>
-                    </div>
-
-                </div>
-            </section>
-
+                <section class="help-section">
+                    <h3>Conviene saber</h3>
+                    <ul class="help-lista">
+                        <li>Nadie sube más de lo que le queda al que menos fichas tiene: todos pueden igualar.</li>
+                        <li>Si se te acaba el tiempo, igualas, o pasas si no debes nada.</li>
+                        <li>Quien no puede pagar el ante queda eliminado y mira el resto de la partida.</li>
+                    </ul>
+                </section>
+            }
+            </div>
         </div>
     </div>
 }
@@ -178,6 +162,44 @@
 
     [Inject] private AccessibilityService A11y { get; set; } = default!;
 
+    private static readonly string[] Pestanas = ["Cómo jugar", "Jugadas", "Apuestas"];
+
+    private static readonly (string Hex, string Nombre, string Codigo)[] Colores =
+    [
+        ("#e53935", "Rojo", "RJ"), ("#43A047", "Verde", "VD"), ("#1E88E5", "Azul", "AZ"), ("#0097A7", "Cyan", "CY"),
+        ("#9C27B0", "Magenta", "MG"), ("#212121", "Negro", "NG"), ("#F57C00", "Naranja", "NJ"), ("#795548", "Marrón", "MR"),
+    ];
+
+    private static readonly (string Nombre, string Desc, string Mano)[] DebilFuerte =
+    [
+        ("Pareja", "Solo la letra T", "T■R T♥G"),
+        ("Pareja fuerte", "Letra T y color rojo", "T■R T♥R"),
+    ];
+
+    // De mejor a peor, como HandRank. Cada mano enseña solo las cartas de la jugada
+    // ('T■R' = letra, figura y color; '|' separa dos grupos), y ninguna forma
+    // por casualidad una jugada mejor que la de su fila.
+    private static readonly (string Nombre, string Desc, string Mano)[] Escala =
+    [
+        ("Retriker Fuerte", "Las 5 cartas comparten 2 rasgos", "T■R T♥R T★R T▲R T●R"),
+        ("Triker Fuerte", "4 cartas comparten 2 rasgos", "T■R T♥R T★R T▲R"),
+        ("Retriker", "Las 5 cartas comparten 1 rasgo", "T■R T♥G T★B T▲C T●M"),
+        ("Full Fuerte", "Trío fuerte y pareja fuerte", "T■R T♥R T★R | K●C K▲C"),
+        ("Triker", "4 cartas comparten 1 rasgo", "T■R T♥G T★B T▲C"),
+        ("Full Mixto 1", "Trío fuerte y pareja", "T■R T♥R T★R | K●C K▲M"),
+        ("Trío Fuerte", "3 cartas comparten 2 rasgos", "T■R T♥R T★R"),
+        ("Full Mixto 2", "Trío y pareja fuerte", "T■R T♥G T★B | K●C K▲C"),
+        ("Full", "Trío y pareja", "T■R T♥G T★B | K●C K▲M"),
+        ("Trío", "3 cartas comparten 1 rasgo", "T■R T♥G T★B"),
+        ("Doble Pareja Fuerte", "Dos parejas fuertes", "T■R T♥R | K●C K▲C"),
+        ("Doble Pareja Mixta", "Pareja fuerte y pareja", "T■R T♥R | K●C K▲M"),
+        ("Pareja Fuerte", "2 cartas comparten 2 rasgos", "T■R T♥R"),
+        ("Doble Pareja", "Dos parejas", "T■R T♥G | K●C K▲M"),
+        ("Pareja", "2 cartas comparten 1 rasgo", "T■R T♥G"),
+        ("Sin jugada", "Ninguna carta comparte nada", "T■R R♥G I●B K▲C E★M"),
+    ];
+
+    private int _pestana;
     private ElementReference _dialogo;
     private bool _eraVisible;
     private bool _enfocar;
@@ -188,7 +210,7 @@
     // lector de pantalla anuncia el titulo.
     protected override void OnParametersSet()
     {
-        if (Visible && !_eraVisible) _enfocar = true;
+        if (Visible && !_eraVisible) { _enfocar = true; _pestana = 0; }
         _eraVisible = Visible;
     }
 

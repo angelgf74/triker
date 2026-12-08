@@ -47,6 +47,11 @@ try {
   await berto.click('.btn-help');
   await berto.waitForSelector('.help-modal');
   await medir(berto, 'diálogo de ayuda');
+  for (const [i, nombre] of [[1, 'jugadas'], [2, 'apuestas']]) {
+    await berto.click(`#help-tab-${i}`);
+    await berto.waitForSelector(`#help-tab-${i}[aria-selected="true"]`);
+    await medir(berto, `diálogo de ayuda, pestaña de ${nombre}`);
+  }
   await berto.click('.help-close');
   await berto.click('.btn-sug');
   await berto.waitForSelector('.sug-modal');
