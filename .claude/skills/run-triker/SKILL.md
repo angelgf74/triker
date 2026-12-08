@@ -43,8 +43,7 @@ npm install --prefix .claude/skills/run-triker
 dotnet build
 ```
 
-Succeeds with 2 `NU1903` warnings about `Microsoft.OpenApi` 2.0.0 — expected,
-not a failure.
+Succeeds with 0 warnings. A warning here is new: look at it.
 
 ## Run (agent path)
 
