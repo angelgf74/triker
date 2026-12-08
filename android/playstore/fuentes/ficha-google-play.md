@@ -118,6 +118,6 @@ te devuelve a la partida que acabas de abandonar.
 
 ## Público objetivo y contenido
 
-- Grupo de edad sugerido: 13+ (recomendado al usar publicidad con AdMob).
+- Grupo de edad: 14+ (la política dice que no está dirigido a menores de 14, la edad de consentimiento en España; en Play, sin la franja de menores de 13).
 - Si eliges incluir menores de 13, deberás cumplir la política de
   "Familias" y configurar AdMob para anuncios aptos para menores.
