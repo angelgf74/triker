@@ -116,6 +116,10 @@ creates its table on startup (`EnsureCreated`).
     srv volver                    # back to the previous release (dry run first)
     srv logs api
 
+How much each mode is played comes from the API log, the only game statistic there is (journald keeps two weeks):
+`srv logs api --lineas 20000 | grep "Game created" | grep -v "by 'Prueba'" | grep -o "modo=[A-Za-z]*" | sort | uniq -c`
+(`by 'Prueba'` are the tables of `e2e/humo.mjs`; `round 2 started … (modo=…)` counts games actually played past the first round).
+
 - `<base href="/triker/">` stays in `index.html` for development; `deploy/base-en-la-raiz.mjs`
   (a `pasos` step in `srv.json`) rewrites it to `/` in the package, and fails if it can't find it.
 - The published `index.html` carries a Content-Security-Policy that the dev one does not:
