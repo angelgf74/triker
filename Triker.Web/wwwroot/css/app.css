@@ -918,63 +918,146 @@ body.colorblind .cb-code { display: inline; }
     position: relative;
     display: flex; flex-direction: column; gap: 1rem;
 }
+/* En un móvil, 24 px por lado se comían el ancho que necesitan la escala de jugadas
+   y sus cartas de ejemplo. */
+@media (max-width: 480px) {
+    .help-overlay { padding: 0.75rem; }
+    .help-modal { padding: 1.25rem 1rem; }
+}
 .help-close {
     position: absolute; top: 0.5rem; right: 0.5rem;
     background: transparent; border: none; color: #bbb;
     font-size: 1.2rem; cursor: pointer; line-height: 1;
     min-width: 44px; min-height: 44px;
 }
-.help-logo { text-align: center; }
-.help-accessibility-top {
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.9rem; color: #ddd;
-}
-.help-accessibility-top input { width: 20px; height: 20px; accent-color: #f0c040; }
 .help-close:hover { color: #fff; }
 .help-title { font-size: 1.4rem; font-weight: 900; color: #f0c040; margin: 0; }
 
 .help-section h3 { font-size: 1rem; font-weight: 700; color: #f0c040; margin: 0 0 0.5rem; }
 .help-section p  { margin: 0 0 0.4rem; font-size: 0.92rem; color: #ccc; line-height: 1.5; }
 
-.help-params { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0; }
-.help-param  { display: flex; align-items: baseline; gap: 0.6rem; font-size: 0.9rem; }
-.help-param-name { color: #f0c040; font-weight: 700; min-width: 60px; }
-.help-param-vals { color: #ddd; }
-.help-figures { font-size: 1.3rem; line-height: 1; }
-
-.help-note { font-size: 0.85rem !important; color: #999 !important; }
-
-.help-steps { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.35rem; }
-.help-steps li { font-size: 0.92rem; color: #ccc; line-height: 1.5; }
-
-.help-formula { text-align: center; font-size: 1.05rem; color: #f0c040; margin: 0.5rem 0 0.2rem !important; }
-.help-formula-desc { text-align: center; font-size: 0.85rem !important; }
-
-.help-table-wrap { overflow-x: auto; margin: 0.5rem 0; }
-.help-table {
-    width: 100%; border-collapse: collapse; font-size: 0.88rem;
+/* La ayuda, en tres pestañas. El título deja sitio a la X, que va encima. */
+.help-cabecera { padding-right: 2.5rem; }
+.help-accessibility-top {
+    align-items: center; min-height: 44px; box-sizing: border-box;
+    background: var(--panel); border-radius: 12px; padding: 0.5rem 0.75rem; font-size: 0.9rem; color: var(--texto);
 }
-.help-table th, .help-table td {
-    padding: 0.4rem 0.7rem; text-align: center;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+.help-accessibility-top input { width: 22px; height: 22px; margin: 0; accent-color: var(--acento); }
+.help-pestanas {
+    display: flex; gap: 0.25rem; margin: -0.25rem -0.5rem 0;
+    border-bottom: 1px solid var(--linea);
 }
-.help-table th { color: #f0c040; font-weight: 700; background: rgba(255,255,255,0.04); }
-.help-table td { color: #ddd; }
-.help-table td:first-child { text-align: left; font-weight: 600; color: #eee; }
-.help-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+.help-pestana {
+    flex: 1; min-height: 44px; padding: 0 0.25rem;
+    background: none; border: 0; border-bottom: 3px solid transparent;
+    color: var(--texto-suave); font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+}
+.help-pestana[aria-selected="true"] { color: var(--acento); border-bottom-color: var(--acento); font-weight: 800; }
+.help-pestana:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+.help-panel { display: flex; flex-direction: column; gap: 1.1rem; }
+.help-panel .help-section { display: flex; flex-direction: column; gap: 0.55rem; }
+.help-panel .help-section h3 {
+    margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--texto-suave);
+}
+.help-panel p { margin: 0; }
+.help-destacado { font-size: 1.02rem; line-height: 1.45; color: var(--texto); }
+.help-suave { font-size: 0.9rem; line-height: 1.4; color: var(--texto-suave); }
+.help-panel strong { color: var(--texto); }
 
-.help-hands-table td:nth-child(1) { color: var(--texto-suave); font-size: 0.8rem; min-width: 20px; }
-.help-hands-table td:nth-child(2) { font-weight: 600; color: #eee; white-space: nowrap; }
-/* En movil la descripcion quedaba cortada a la derecha: se deja partir la
-   jugada y se alinea el texto a la izquierda, que se lee mejor en varias lineas. */
-@media (max-width: 480px) {
-    .help-table th, .help-table td { padding: 0.4rem 0.4rem; }
-    .help-hands-table td:nth-child(2) { white-space: normal; }
-    .help-hands-table td:nth-child(3) { text-align: left; }
+.help-anatomia {
+    display: flex; align-items: center; gap: 1rem;
+    background: var(--tapete); border-radius: 14px; padding: 0.9rem 1rem;
 }
-.help-hands-table .pts { color: #f0c040; font-weight: 700; text-align: right; }
-.help-hands-table .row-special td { color: #f0c040; font-weight: 700; }
-.help-hands-table .row-special td:nth-child(2) { color: #f5d060; }
+.help-carta {
+    position: relative; flex-shrink: 0; box-sizing: border-box;
+    width: 70px; height: 100px; border-radius: 10px; border: 2px solid; padding: 6px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.5);
+}
+.help-carta .hc-lt  { font-size: 1.5rem; font-weight: 900; line-height: 1; color: #1E88E5; }
+.help-carta .hc-fig { align-self: center; font-size: 1.9rem; line-height: 1; color: #1E88E5; margin-bottom: 0.6rem; }
+.help-carta .hmc-cb { font-size: 0.65rem; bottom: 4px; right: 6px; }
+.help-rasgos {
+    margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.75rem;
+    font-size: 0.88rem; line-height: 1.35;
+}
+.help-rasgos dt { color: #d5dee8; }
+.help-rasgos dd { margin: 0; color: var(--texto); font-weight: 800; font-size: 1rem; }
+.help-figures { font-size: 1.05rem; }
+.help-leyenda {
+    margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.75rem;
+    font-size: 0.88rem; line-height: 1.5;
+}
+.help-leyenda dt { color: var(--texto-suave); }
+.help-leyenda dd { margin: 0; color: var(--texto); }
+.help-leyenda .help-colores { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+.help-color { white-space: nowrap; font-weight: 600; }
+
+.help-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: 0.6rem; }
+.help-pasos li { counter-increment: paso; display: flex; gap: 0.75rem; font-size: 0.98rem; line-height: 1.4; color: var(--texto); }
+.help-pasos li::before {
+    content: counter(paso); flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--linea-fuerte);
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.85rem;
+}
+.help-siguiente { width: 100%; margin: 0; }
+
+.help-debil-fuerte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.help-ejemplo {
+    background: var(--tapete); border-radius: 12px; padding: 0.75rem;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem;
+}
+.help-ej-nombre { font-size: 0.95rem; font-weight: 800; color: var(--texto); }
+.help-ej-desc { font-size: 0.82rem; line-height: 1.3; color: #d5dee8; }
+
+.help-escala { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.help-escala li {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--panel); border-radius: 10px; padding: 0.5rem 0.6rem; min-height: 50px; box-sizing: border-box;
+}
+.help-escala-n { width: 1.25rem; flex-shrink: 0; text-align: right; font-weight: 900; color: var(--texto-suave); }
+.help-escala-cima .help-escala-n { color: var(--acento); }
+.help-escala-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.help-escala-texto strong { font-size: 0.95rem; line-height: 1.25; }
+.help-escala-texto span { font-size: 0.8rem; line-height: 1.3; color: var(--texto-suave); }
+
+.help-fases { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.help-fases li {
+    position: relative; padding: 0 0 0.85rem 1.6rem;
+    display: flex; flex-direction: column; gap: 2px;
+}
+.help-fases li::before {
+    content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 12px; box-sizing: border-box;
+    border-radius: 50%; border: 2px solid var(--linea-fuerte); background: var(--panel);
+}
+.help-fases li::after { content: ""; position: absolute; left: 5px; top: 19px; bottom: 0; width: 2px; background: var(--linea); }
+.help-fases li:last-child { padding-bottom: 0; }
+.help-fases li:last-child::before { background: var(--acento); border-color: var(--acento); }
+.help-fases li:last-child::after { display: none; }
+.help-fases strong { font-size: 1rem; }
+.help-fases span { font-size: 0.88rem; line-height: 1.4; color: var(--texto-suave); }
+
+.help-botones {
+    background: var(--tapete); border-radius: 14px; padding: 0.9rem;
+    display: flex; flex-direction: column; gap: 0.75rem;
+}
+.help-botones-fila { display: flex; gap: 0.75rem; }
+.help-boton-falso {
+    min-height: 44px; padding: 0 0.9rem; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; border: 1px solid var(--linea-fuerte); background: var(--panel);
+    font-weight: 700; color: var(--texto);
+}
+.help-boton-dorado { flex: 1; background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); font-weight: 800; }
+.help-botones-subida { display: flex; align-items: center; justify-content: center; gap: 0.6rem; font-size: 0.9rem; color: #d5dee8; }
+.help-botones-subida strong { min-width: 1.2rem; text-align: center; }
+.help-redondo {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--linea-fuerte);
+    display: flex; align-items: center; justify-content: center; color: var(--texto); font-size: 1.1rem;
+}
+.help-botones ul, .help-lista { margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; line-height: 1.4; }
+.help-botones ul { color: #d5dee8; }
+.help-lista { color: var(--texto); }
 
 /* ===== SUGERENCIAS ===== */
 .btn-sug {
@@ -1074,6 +1157,7 @@ body.colorblind .cb-code { display: inline; }
 .stats-me td { color: #64b5f6 !important; font-weight: 600; }
 
 /* ===== HELP MINI CARDS (ejemplos visuales) ===== */
+.help-mini-hand { display: flex; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .help-mini-card {
     display: inline-flex; flex-direction: column;
     align-items: center; justify-content: space-between;
@@ -1082,6 +1166,7 @@ body.colorblind .cb-code { display: inline; }
     padding: 3px 2px; box-sizing: border-box; flex-shrink: 0;
     position: relative;
 }
+.help-mini-card.separa { margin-left: 6px; }
 /* A 34 px no cabe el recuadro que llevan las cartas de verdad, solo el texto. */
 .hmc-cb {
     display: none;
@@ -1096,19 +1181,13 @@ body.colorblind .hmc-cb { display: block; }
 .color-blue    .hmc-lt, .color-blue    .hmc-fig { color: #1E88E5; }
 .color-cyan    .hmc-lt, .color-cyan    .hmc-fig { color: #0097A7; }
 .color-magenta .hmc-lt, .color-magenta .hmc-fig { color: #9C27B0; }
-
-.help-examples-row {
-    display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.5rem 0;
-}
-.help-example {
-    display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
-}
-.help-mini-hand {
-    display: flex; align-items: flex-end; gap: 4px;
-}
-.help-ex-plus { color: var(--texto-suave); font-size: 1.1rem; align-self: center; padding: 0 2px; }
-.help-ex-label { font-size: 0.8rem; font-weight: 700; color: #f0c040; }
-.help-ex-desc  { font-size: 0.75rem; color: var(--texto-suave); text-align: center; max-width: 130px; }
+/* En la escala, cinco cartas tienen que caber al lado del nombre de la jugada. */
+.help-mini-hand.chica { gap: 2px; }
+.help-mini-hand.chica .help-mini-card { width: 19px; height: 30px; border-radius: 4px; border-width: 1px; padding: 2px 1px; }
+.help-mini-hand.chica .help-mini-card.separa { margin-left: 5px; }
+.help-mini-hand.chica .hmc-lt { font-size: 0.6rem; align-self: center; }
+.help-mini-hand.chica .hmc-fig { font-size: 0.7rem; }
+.help-mini-hand.chica .hmc-cb { display: none; }
 
 /* ===== RESPONSIVE RESULTS (mobile improvements) ===== */
 .stats-table-wrap { overflow-x: auto; }

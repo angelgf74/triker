@@ -1,0 +1,37 @@
+@* Cartas de ejemplo de la ayuda, escritas como «T■R T♥G | K●C»: letra, figura y
+   color (R G B C M), y «|» separa dos grupos de la misma mano. Son un dibujo:
+   aria-hidden, porque el nombre y la descripción de la jugada ya lo dicen. *@
+<span class="help-mini-hand @(Chica ? "chica" : "")" aria-hidden="true">
+    @foreach (var (letra, figura, clase, codigo, separa) in Parsear(Cartas))
+    {
+        <span class="help-mini-card @clase @(separa ? "separa" : "")">
+            <span class="hmc-lt">@letra</span><span class="hmc-fig">@figura</span><span class="hmc-cb">@codigo</span>
+        </span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Cartas { get; set; } = "";
+    [Parameter] public bool Chica { get; set; }
+
+    private static readonly Dictionary<char, (string Clase, string Codigo)> ColoresPorLetra = new()
+    {
+        ['R'] = ("color-red", "RJ"),
+        ['G'] = ("color-green", "VD"),
+        ['B'] = ("color-blue", "AZ"),
+        ['C'] = ("color-cyan", "CY"),
+        ['M'] = ("color-magenta", "MG"),
+    };
+
+    private static IEnumerable<(string Letra, string Figura, string Clase, string Codigo, bool Separa)> Parsear(string cartas)
+    {
+        var separa = false;
+        foreach (var t in cartas.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (t == "|") { separa = true; continue; }
+            var (clase, codigo) = ColoresPorLetra[t[^1]];
+            yield return (t[..1], t[1..^1], clase, codigo, separa);
+            separa = false;
+        }
+    }
+}

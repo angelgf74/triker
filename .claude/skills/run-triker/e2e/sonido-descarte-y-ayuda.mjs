@@ -112,6 +112,19 @@ try {
     ok(/pulsa Pasar/.test(ayuda) && !/pulsa Descartar sin seleccionar/.test(ayuda), 'para pasar nombra el botón que hay en la mesa: «Pasar»');
     ok(!/mayor puntuaci[oó]n/.test(ayuda), 'no dice que se elige la combinación de mayor puntuación');
     ok(/jugada más alta/.test(ayuda), 'dice que se elige la que da la jugada más alta');
+    // Tres pestañas: la primera al abrir, y cada una enseña lo suyo.
+    ok(await page.locator('.help-pestana[aria-selected="true"]').textContent() === 'Cómo jugar', 'abre en «Cómo jugar»');
+    await page.click('.help-siguiente');
+    ok(await page.locator('.help-escala li').count() === 16, '«Ver las 16 jugadas» lleva a la escala, con sus 16 filas');
+    const primera = limpio(await page.locator('.help-escala li').first().textContent());
+    const ultima = limpio(await page.locator('.help-escala li').last().textContent());
+    ok(/^1 ?Retriker Fuerte/.test(primera) && /^16 ?Sin jugada/.test(ultima), `de mejor a peor («${primera}» … «${ultima}»)`);
+    ok(/combinación que da la jugada más alta/.test(limpio(await page.locator('.help-panel').textContent())), 'y dice que el juego elige la combinación con la jugada más alta');
+    await page.click('#help-tab-2');
+    ok(await page.locator('.help-fases li').count() === 5, 'la pestaña de apuestas cuenta la ronda en 5 fases');
+    await page.click('.help-close');
+    await page.click('.btn-help');
+    ok(await page.locator('.help-pestana[aria-selected="true"]').textContent() === 'Cómo jugar', 'al volver a abrirla empieza otra vez por el principio');
     await page.context().close();
   }
 } catch (e) {
