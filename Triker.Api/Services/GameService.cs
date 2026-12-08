@@ -89,8 +89,10 @@ public partial class GameService(
             if (conBots > 0) StartGameLocked(game);   // guarda al terminar
             else _ = persistence.SaveAsync(game);
         }
-        logger.LogInformation("Game created: {GameId} '{GameName}' by '{Player}' (target={Target}, private={Private})",
-            game.Id, gameName, playerName, game.TargetWins == 0 ? "∞" : game.TargetWins.ToString(), isPrivate);
+        // Modo y bots van en el log para poder contar con srv logs cuánto se juega a cada
+        // modo: no hay otra estadística de partidas.
+        logger.LogInformation("Game created: {GameId} '{GameName}' by '{Player}' (modo={Modo}, bots={Bots}, target={Target}, private={Private})",
+            game.Id, gameName, playerName, game.Modo, conBots, game.TargetWins == 0 ? "∞" : game.TargetWins.ToString(), isPrivate);
         return (game, player);
     }
 
@@ -972,8 +974,8 @@ public partial class GameService(
         // El que abre la ronda puede estar eliminado: empieza el siguiente.
         SaltarTurnosLocked(game);
 
-        logger.LogInformation("Game {GameId} '{GameName}' round {Round} started with {Count} players",
-            game.Id, game.Name, game.RoundNumber, game.Players.Count);
+        logger.LogInformation("Game {GameId} '{GameName}' round {Round} started with {Count} players (modo={Modo})",
+            game.Id, game.Name, game.RoundNumber, game.Players.Count, game.Modo);
 
         _ = persistence.SaveAsync(game);
     }
