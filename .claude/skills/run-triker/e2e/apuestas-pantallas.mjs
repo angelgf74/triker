@@ -69,11 +69,19 @@ try {
   ok(await carla.locator('.apuesta-controls').count() === 0, 'y no tiene controles de apuesta');
   // Sin zona propia, el espectador necesita su fila de fase y bote (la de Ana, en su tapete).
   ok(await espera(carla.waitForSelector('.apuestas-espectador .apuestas-fase', { timeout: 10_000 })), 've la fase de la ronda');
-  const filaCarla = limpio(await carla.textContent('.apuestas-espectador'));
-  const filaAna = limpio(await ana.textContent('.my-area .apuestas-fila'));
+  // Las dos pantallas se leen una tras otra y un bot puede apostar en medio: se
+  // relee hasta que coinciden (o se agota el plazo), para no fallar sin motivo.
   const boteDe = (t) => /Bote (\d+)/.exec(t)?.[1];
+  let filaCarla = '', filaAna = '', faseAna = '';
+  for (let i = 0; i < 10; i++) {
+    filaCarla = limpio(await carla.textContent('.apuestas-espectador'));
+    filaAna = limpio(await ana.textContent('.my-area .apuestas-fila'));
+    faseAna = limpio(await ana.textContent('.my-area .apuestas-fase'));
+    if (boteDe(filaCarla) && boteDe(filaCarla) === boteDe(filaAna) && filaCarla.startsWith(faseAna)) break;
+    await sleep(300);
+  }
   ok(boteDe(filaCarla) && boteDe(filaCarla) === boteDe(filaAna), `y el mismo bote que el jugador («${filaCarla}» / «${filaAna}»)`);
-  ok(filaCarla.startsWith(limpio(await ana.textContent('.my-area .apuestas-fase'))), 'y la misma fase');
+  ok(filaCarla.startsWith(faseAna), 'y la misma fase');
   ok(!/Tienes/.test(filaCarla), 'sin «Tienes»: no tiene fichas');
   await revisar(carla, 'mesa vista por un espectador', 'apx02-espectador-mesa.png');
 

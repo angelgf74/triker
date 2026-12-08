@@ -134,6 +134,15 @@ try {
   await page.screenshot({ path: join(SHOTS, 'ap02-resultados.png'), fullPage: true });
 
   console.log('== F. Ronda 2 ==');
+  // Si los bots suben al máximo y la jugadora iguala hasta perderlo todo, queda
+  // eliminada y la partida acaba (los bots no siguen solos): no hay ronda 2.
+  if (await page.locator('.continue-buttons .btn-primary').count() === 0) {
+    ok(/Eliminad/.test(limpio(await page.textContent('.rs-mine').catch(() => ''))), '  (esta vez la jugadora lo perdió todo en la ronda 1 y queda eliminada: sin ronda 2 que comprobar)');
+    await page.click('.btn-leave').catch(() => {});
+    await page.click('.leave-confirm .btn-danger').catch(() => {});
+    await espera(page.waitForSelector('.lobby', { timeout: 10_000 }));
+    throw 'sin-ronda-2';
+  }
   await page.click('.continue-buttons .btn-primary');
   ok(await espera(page.waitForFunction(() => /Ronda 2/.test(document.querySelector('.round-badge')?.textContent ?? ''), null, { timeout: 30_000 })), 'empieza la ronda 2');
   ok(await espera(page.waitForFunction(() => /Bote \d+/.test(document.querySelector('.apuestas-fila')?.textContent ?? ''), null, { timeout: 30_000 })), 'con bote en la mesa');
@@ -144,7 +153,7 @@ try {
   await page.click('.leave-confirm .btn-danger').catch(() => {});
   await espera(page.waitForSelector('.lobby', { timeout: 10_000 }));
 } catch (e) {
-  fallar(e);
+  if (e !== 'sin-ronda-2') fallar(e);
 } finally {
   await browser.close();
 }

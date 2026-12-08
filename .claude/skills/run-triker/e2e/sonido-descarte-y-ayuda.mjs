@@ -41,11 +41,23 @@ async function pagina({ meta, bots } = {}) {
   return page;
 }
 
+// La API admite 10 partidas por minuto y IP. Esta prueba crea hasta 16 (los
+// intentos de A y las de B a E), así que no deja pasar de 9 en un minuto.
+const creadas = [];
+async function respetarLimite() {
+  const hace = (t) => Date.now() - t;
+  while (creadas.filter((t) => hace(t) < 61_000).length >= 9) await sleep(2000);
+  creadas.push(Date.now());
+}
+
 try {
   console.log('== A. Sonido al ganar la partida (meta de 1 victoria, contra 1 bot) ==');
   let visto = false;
-  for (let intento = 1; intento <= 10 && !visto; intento++) {
+  // La jugadora pasa sin descartar y el bot descarta: gana pocas veces. Con 15
+  // intentos, perder todos es raro; con 10 pasó en una pasada de la suite.
+  for (let intento = 1; intento <= 15 && !visto; intento++) {
     const page = await pagina({ meta: 1, bots: 1 });
+    await respetarLimite();
     await page.click('.btn-play-now');
     await page.waitForSelector('.turn-indicator.my-turn', { timeout: 20_000 });
     await page.click('.btn-pass');
@@ -66,11 +78,12 @@ try {
     }
     await page.context().close();
   }
-  ok(visto, 'en 10 partidas alguna la gana la jugadora');
+  ok(visto, 'en 15 partidas alguna la gana la jugadora');
 
   console.log('== B. Sonido en una ronda normal (sin meta): no cambia ==');
   {
     const page = await pagina();
+    await respetarLimite();
     await page.click('.btn-play-now');
     await page.waitForSelector('.turn-indicator.my-turn', { timeout: 20_000 });
     await page.click('.btn-pass');
