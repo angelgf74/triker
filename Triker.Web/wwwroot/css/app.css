@@ -193,15 +193,18 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
    bajan 14 px mas que su caja y se echaban encima del pie. */
 .abanico-cartas { display: flex; justify-content: center; align-items: flex-end; height: 100px; margin-bottom: 14px; }
 .abanico-cartas .card {
-    width: 58px; height: 84px; margin: 0 -5px; padding: 4px; border-radius: 9px;
+    width: 54px; height: 80px; margin: 0 -6px; padding: 4px; border-radius: 9px;
     cursor: default; pointer-events: none; transform-origin: 50% 100%;
 }
 .abanico-cartas .card .card-letter { font-size: 0.85rem; }
-.abanico-cartas .card .card-figure { font-size: 2.5rem; }
-.abanico-cartas .card:nth-child(1) { transform: rotate(-16deg) translateY(6px); }
-.abanico-cartas .card:nth-child(2) { transform: rotate(-8deg) translateY(1px); }
-.abanico-cartas .card:nth-child(4) { transform: rotate(8deg) translateY(1px); }
-.abanico-cartas .card:nth-child(5) { transform: rotate(16deg) translateY(6px); }
+.abanico-cartas .card .card-figure { font-size: 2.3rem; }
+/* Seis cartas, T-R-I-K-E-R: tres a cada lado del centro, más giradas cuanto más fuera. */
+.abanico-cartas .card:nth-child(1) { transform: rotate(-15deg) translateY(7px); }
+.abanico-cartas .card:nth-child(2) { transform: rotate(-9deg) translateY(2px); }
+.abanico-cartas .card:nth-child(3) { transform: rotate(-3deg); }
+.abanico-cartas .card:nth-child(4) { transform: rotate(3deg); }
+.abanico-cartas .card:nth-child(5) { transform: rotate(9deg) translateY(2px); }
+.abanico-cartas .card:nth-child(6) { transform: rotate(15deg) translateY(7px); }
 .abanico-pie { font-size: 0.82rem; font-weight: 600; color: #d5dee8; text-align: center; }
 
 /* La etiqueta encima del campo: en una fila, a 360 px el campo se quedaba en

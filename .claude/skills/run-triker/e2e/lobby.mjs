@@ -27,9 +27,12 @@ try {
     conFoco: e.querySelectorAll('[tabindex], [role="button"]').length,
     toque: getComputedStyle(e.querySelector('.card')).pointerEvents,
     giros: [...e.querySelectorAll('.card')].map((c) => getComputedStyle(c).transform !== 'none').filter(Boolean).length,
+    figuras: new Set([...e.querySelectorAll('.card .card-figure')].map((f) => f.textContent.trim())).size,
+    colores: new Set([...e.querySelectorAll('.card')].map((c) => [...c.classList].find((k) => k.startsWith('color-')))).size,
   })).catch(() => null);
-  ok(abanico?.letras === 'TRIKE', `cinco cartas que deletrean el juego (${abanico?.letras ?? 'no hay abanico'})`);
-  ok(abanico?.giros >= 4, `abiertas en abanico (${abanico?.giros} giradas)`);
+  ok(abanico?.letras === 'TRIKER', `seis cartas que deletrean el juego (${abanico?.letras ?? 'no hay abanico'})`);
+  ok(abanico?.figuras === 6 && abanico?.colores === 6, `con seis figuras y seis colores distintos (${abanico?.figuras} y ${abanico?.colores})`);
+  ok(abanico?.giros >= 6, `abiertas en abanico (${abanico?.giros} giradas)`);
   ok(abanico?.oculto === 'true' && abanico?.conFoco === 0 && abanico?.toque === 'none', 'es adorno: ni se lee, ni coge el foco, ni se puede tocar');
   ok(/512 cartas/.test(limpio(await page.locator('.abanico-pie').textContent().catch(() => ''))), 'con su pie: de qué está hecho el mazo');
   // Las cartas de los extremos, giradas, bajan más que las del centro.
