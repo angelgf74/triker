@@ -48,14 +48,14 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.19.0")
+    implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.activity:activity-ktx:1.13.0")
-    implementation("androidx.webkit:webkit:1.16.0")
-    implementation("com.google.android.gms:play-services-ads:25.4.0")
+    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
     // Consentimiento de anuncios (AdsConsent). Ya venía dentro de
     // play-services-ads; se declara porque ahora se usa directamente.
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     // play-services-ads arrastra androidx.fragment:1.1.0 (obsoleto, señalado por
     // Play Console); se fuerza la última versión estable.
-    implementation("androidx.fragment:fragment:1.8.9")
+    implementation("androidx.fragment:fragment:1.9.1")
 }

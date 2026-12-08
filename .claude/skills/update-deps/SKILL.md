@@ -82,24 +82,24 @@ suele llevar cambios sin commitear (el `versionCode`/`versionName` que sube
 [`release-android`](../release-android/SKILL.md)) que un checkout se llevaría
 por delante. `-Rollback` no deshace un `npm install`.
 
-## Estado real de este repo (27/07/2026)
+## Estado real de este repo (08/12/2026)
 
 Comprobado ejecutándolo:
 
-- **Lo de .NET se aplica limpio.** Los cuatro paquetes `Microsoft.AspNetCore.*`
-  10.0.7 → 10.0.10 y `ClosedXML` 0.104.2 → 0.105.1 compilan sin tocar nada más.
-- **Gradle 9.0 → 9.6.1 funciona con AGP 8.10.0.** `:app:assembleDebug` pasa.
-- **Todo lo demás de Android está bloqueado detrás de la migración a AGP 9.**
-  Ver Gotchas.
-- **La vulnerabilidad `Microsoft.OpenApi` 2.0.0 (High, GHSA-v5pm-xwqc-g5wc)
-  tiene arreglo**, y no es subir `Microsoft.AspNetCore.OpenApi`: con 10.0.10
-  sigue arrastrando la 2.0.0. Hay que fijar el transitivo a mano:
-
-  ```powershell
-  dotnet add Triker.Api/Triker.Api.csproj package Microsoft.OpenApi --version 2.11.0
-  ```
-
-  Con eso `dotnet build` da 0 avisos y `--vulnerable` sale limpio.
+- **Sin vulnerabilidades** (`--vulnerable --include-transitive` limpio,
+  `npm audit` limpio).
+- **.NET se queda en la 10 (LTS).** El informe ofrece los paquetes 11.0.0 como
+  `major`: exigen `net11.0` y el runtime 11 en agfserver, y la 11 es STS. Los
+  parches de la 10 no salen en el informe, que solo da la última versión:
+  búscalos con `dotnet list package --outdated --highest-patch`.
+- **`Microsoft.OpenApi` ya no se fija a mano.** Se fijó a 2.11.0 para tapar la
+  2.0.0 vulnerable (GHSA-v5pm-xwqc-g5wc) que arrastraba
+  `Microsoft.AspNetCore.OpenApi` 10.0.10. Desde la 10.0.15 esta pide 2.13 o más,
+  y la versión fijada daba `NU1605` (degradación): se quitó.
+- **Android:** AGP 9.3.1, Gradle 9.9.3 y androidx al día. AGP 9.5.3 sigue en
+  `RiskyMinor` sin probar.
+- **npm:** `ws` (transitiva de `@microsoft/signalr`) tuvo un aviso alto; se
+  arregla con `npm audit fix` sin cambiar `package.json`.
 
 ## Gotchas
 
@@ -107,7 +107,7 @@ Comprobado ejecutándolo:
   informe lo ofrece como última versión (3.9.0), pero el source generator de
   `Microsoft.AspNetCore.OpenApi` no va con la API 3.x:
   `error CS0200: No se puede asignar a la propiedad 'IOpenApiMediaType.Example'
-  porque es de solo lectura`. Quédate en la línea 2.x (2.11.0).
+  porque es de solo lectura`. Quédate en la línea 2.x.
 
 - **Kotlin 2.1.0 → 2.4.10 es "minor" y rompe el build.** En 2.4 el
   `kotlinOptions { jvmTarget = "17" }` de `android/app/build.gradle.kts` pasa
