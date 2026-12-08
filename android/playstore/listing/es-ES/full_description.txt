@@ -1,26 +1,27 @@
-Triker es un juego de cartas rápido y adictivo donde combinar es la clave. Cada carta tiene tres características —LETRA, FIGURA y COLOR— y tu objetivo es formar la mejor jugada posible con tu mano de 5 cartas.
+Triker es un juego de cartas rápido en el que gana quien mejor combina. Cada carta tiene tres rasgos —LETRA, FIGURA y COLOR— y con tus 5 cartas buscas la jugada más alta de la mesa.
 
-Una baraja única de 125 cartas, partidas en tiempo real y un sistema de puntuación con 19 jerarquías diferentes, desde "Sin Jugada" hasta la mítica "Escalera Real". ¿Tienes lo que hay que tener para ser el campeón de la mesa?
+La baraja tiene 512 cartas distintas: 8 letras, 8 figuras y 8 colores. Las jugadas van de «Sin jugada» a «Retriker Fuerte», 16 en total, y la ayuda del juego las enseña todas con ejemplos.
 
 ▶ CÓMO SE JUEGA
-• Recibes 5 cartas cada ronda.
-• Descarta las que no te sirvan y roba nuevas.
-• Cuando todos terminan su turno, se revelan las manos y gana quien tenga la jugada más alta.
-• Combina cartas que compartan letra, figura o color: cuantos más atributos coincidan, más puntos.
+• Recibes 5 cartas.
+• En tu turno descartas las que no te sirvan y robas otras tantas, o pasas.
+• Cartas que comparten un rasgo forman una jugada; si comparten dos, es fuerte.
+• Al final se enseñan las manos y gana la jugada más alta. Si dos empatan, ganan los dos.
+
+♦ DOS MODOS DE JUEGO
+• Estándar: gana rondas hasta llegar a la meta que elijas y proclámate campeón.
+• Apuestas: empiezas con 100 fichas. Antes y después de descartar puedes pasar, subir, igualar o retirarte. El bote es para la mejor jugada, y gana quien se quede con todas las fichas.
 
 ★ CARACTERÍSTICAS
-• Multijugador en tiempo real: juega con amigos o con desconocidos.
-• Partidas privadas con código para jugar solo con quien tú quieras.
-• ¿No hay nadie conectado? Añade bots y juega al instante.
-• Modo espectador para seguir las partidas en directo.
-• Reacciones con emojis durante la partida.
-• Estadísticas de sesión: victorias, segundos y terceros puestos.
-• Define una meta de victorias y compite por el título de campeón.
-• Diseño claro, rápido y pensado para el móvil.
+• Multijugador en tiempo real, hasta 16 jugadores por mesa.
+• «Jugar contra bots»: un toque y empiezas, con rivales de distinta personalidad.
+• Partidas privadas con código e invitación por enlace.
+• Modo espectador para seguir una partida en directo.
+• Reacciones durante la partida y una imagen de tu jugada para compartir.
+• Modo para daltónicos, que marca cada color con su código.
+• Pensado para el móvil: botones grandes y la acción siempre en el mismo sitio.
 
-♦ FÁCIL DE APRENDER, DIFÍCIL DE DOMINAR
-Las reglas se entienden en un minuto, pero decidir qué descartar y cuándo arriesgar es lo que separa a los novatos de los maestros. Cada ronda es una nueva oportunidad para remontar.
-
-Reúne tus mejores combinaciones de letras, figuras y colores, sube en la clasificación de la mesa y conviértete en el mejor.
+FÁCIL DE APRENDER, DIFÍCIL DE DOMINAR
+Las reglas se entienden en un minuto. Saber qué descartar, cuándo subir y cuándo retirarte es lo que separa a los novatos de los maestros.
 
 ¡Descarga Triker y empieza a combinar!
