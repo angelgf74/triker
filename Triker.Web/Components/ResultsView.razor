@@ -80,7 +80,8 @@
                     <span class="rs-position">
                         @if (yo.Eliminado)
                         {
-                            <span>Eliminado@(yo.Puesto is int p ? $" · {p}º" : "")</span>
+                            @* El puesto de la partida, no el de la mano: la fila de abajo dice el de la ronda. *@
+                            <span>Eliminado@(yo.Puesto is int p ? $" · acabas {p}º en la partida" : "")</span>
                         }
                         else if (yo.Retirado)
                         {
