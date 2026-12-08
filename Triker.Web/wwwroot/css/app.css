@@ -996,6 +996,9 @@ body.colorblind .cb-code { display: inline; }
 .help-leyenda dd { margin: 0; color: var(--texto); }
 .help-leyenda .help-colores { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
 .help-color { white-space: nowrap; font-weight: 600; }
+/* El cuadrado del negro (#212121) desaparecía sobre el fondo oscuro: un contorno
+   claro lo dibuja sin cambiar su color, que es el de las cartas. */
+.help-muestra.oscura { -webkit-text-stroke: 1px #9a9fc4; }
 
 .help-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: 0.6rem; }
 .help-pasos li { counter-increment: paso; display: flex; gap: 0.75rem; font-size: 0.98rem; line-height: 1.4; color: var(--texto); }

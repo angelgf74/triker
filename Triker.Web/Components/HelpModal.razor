@@ -54,7 +54,7 @@
                         <dt>Colores</dt><dd class="help-colores">
                             @foreach (var (hex, nombre, codigo) in Colores)
                             {
-                                <span class="help-color"><span style="color:@hex" aria-hidden="true">■</span> @nombre <span class="cb-code">@codigo</span></span>
+                                <span class="help-color"><span class="help-muestra @(hex == "#212121" ? "oscura" : "")" style="color:@hex" aria-hidden="true">■</span> @nombre <span class="cb-code">@codigo</span></span>
                             }
                         </dd>
                     </dl>
