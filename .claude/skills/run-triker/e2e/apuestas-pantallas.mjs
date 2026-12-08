@@ -67,6 +67,14 @@ try {
   ok(await espera(carla.waitForSelector('.spectator-badge', { timeout: 15_000 })), 'entra como espectadora');
   ok(await espera(carla.waitForSelector('.other-player .op-fichas', { timeout: 10_000 })), 've las fichas de los jugadores');
   ok(await carla.locator('.apuesta-controls').count() === 0, 'y no tiene controles de apuesta');
+  // Sin zona propia, el espectador necesita su fila de fase y bote (la de Ana, en su tapete).
+  ok(await espera(carla.waitForSelector('.apuestas-espectador .apuestas-fase', { timeout: 10_000 })), 've la fase de la ronda');
+  const filaCarla = limpio(await carla.textContent('.apuestas-espectador'));
+  const filaAna = limpio(await ana.textContent('.my-area .apuestas-fila'));
+  const boteDe = (t) => /Bote (\d+)/.exec(t)?.[1];
+  ok(boteDe(filaCarla) && boteDe(filaCarla) === boteDe(filaAna), `y el mismo bote que el jugador («${filaCarla}» / «${filaAna}»)`);
+  ok(filaCarla.startsWith(limpio(await ana.textContent('.my-area .apuestas-fase'))), 'y la misma fase');
+  ok(!/Tienes/.test(filaCarla), 'sin «Tienes»: no tiene fichas');
   await revisar(carla, 'mesa vista por un espectador', 'apx02-espectador-mesa.png');
 
   // Ana acaba la ronda (pasa o iguala, y no cambia nada).

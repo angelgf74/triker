@@ -252,6 +252,17 @@
                                   Apuestas="Apuestas" Fase="_state.Fase" />
             }
 
+            @* El espectador no tiene zona propia, donde va esta fila para el jugador:
+               sin ella no sabría qué se juega ni en qué momento de la ronda está
+               («pasó» es no subir en una apuesta y no descartar en el descarte). *@
+            @if (IsSpectator && Apuestas && _state.Status is GameStatus.Playing or GameStatus.Revealing)
+            {
+                <div class="apuestas-fila apuestas-espectador">
+                    <span class="apuestas-fase">@NombreDeFase(_state.Fase)</span>
+                    <span class="apuestas-dato">Bote <strong>@_state.Bote</strong></span>
+                </div>
+            }
+
             var me = Me;
 
             @if (me != null)
