@@ -1485,6 +1485,10 @@ body.colorblind .hmc-cb { display: block; }
     backdrop-filter: blur(6px);
     z-index: 5;
 }
+/* En tu turno la barra se queda al final de la página en vez de flotar: a 360x700
+   tapaba el contador «Subida» y a 360x640 el botón de apostar. Una barra sticky ya
+   ocupa su hueco, así que el cambio no mueve nada. */
+.reaction-toolbar.en-tu-turno { position: static; }
 .reaction-btn {
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.08);

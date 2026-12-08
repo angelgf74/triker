@@ -50,6 +50,23 @@ try {
 
   console.log('== A. Se te acaba el tiempo en una apuesta ==');
   ok(await espera(ana.waitForSelector('.apuesta-controls', { timeout: 20_000 })), 'te toca apostar');
+  // La barra de reacciones flota abajo; en tu turno no puede tapar tus controles, que
+  // en apuestas bajan más (fila de fase, contador «Subida»). A 360x700 tapaba el contador
+  // y a 360x640 el botón de apostar.
+  const tamano = ana.viewportSize();
+  for (const alto of [640, 700]) {
+    await ana.setViewportSize({ width: 360, height: alto });
+    await ana.evaluate(() => window.scrollTo(0, 0));
+    await ana.waitForTimeout(250);
+    const tapados = await ana.evaluate(() => {
+      const barra = document.querySelector('.reaction-toolbar').getBoundingClientRect();
+      return [...document.querySelectorAll('.my-area button, .my-area [role="button"]')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > barra.top && r.top < barra.bottom && r.right > barra.left && r.left < barra.right; })
+        .map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 20) || e.className);
+    });
+    ok(tapados.length === 0, `a 360x${alto}, en tu turno la barra de reacciones no tapa nada de tu zona${tapados.length ? ' (tapa: ' + tapados.join(' | ') + ')' : ''}`);
+  }
+  await ana.setViewportSize(tamano);
   const debia = await ana.locator('.btn-apuesta-principal').textContent();
   console.log(`  la acción principal era «${limpio(debia)}»; espero a que se agote el turno…`);
   ok(await espera(ana.waitForSelector('.timeout-banner', { timeout: 80_000 })), 'aparece el aviso de turno agotado');
@@ -57,6 +74,10 @@ try {
   const esperado = /^Igualar/.test(limpio(debia)) ? 'igualaste la apuesta' : 'pasaste';
   ok(aviso.includes(`Se acabó tu tiempo: ${esperado}.`), `dice lo que hizo el servidor por ti («${aviso}»)`);
   ok(!/sin descartar/.test(aviso), 'y no habla de descartar, que no tocaba');
+  if (await ana.locator('.apuesta-controls, .discard-controls').count() === 0) {
+    const pos = await ana.evaluate(() => getComputedStyle(document.querySelector('.reaction-toolbar')).position);
+    ok(pos === 'sticky', `fuera de tu turno la barra de reacciones vuelve a flotar (${pos})`);
+  }
   await revisar(ana, 'mesa con el aviso de turno agotado', 'apx01-turno-agotado.png');
 
   console.log('== B. Lo que ve un espectador ==');

@@ -432,7 +432,8 @@
 
             @if (!IsSpectator)
             {
-                <div class="reaction-toolbar" role="group" aria-label="Reacciones">
+                @* En tu turno deja de flotar: sobre un móvil bajo tapaba los controles de tu zona. *@
+                <div class="reaction-toolbar@(EsMiTurno ? " en-tu-turno" : "")" role="group" aria-label="Reacciones">
                     @foreach (var emoji in _emojis)
                     {
                         <button class="reaction-btn" @onclick="() => SendReaction(emoji)"
