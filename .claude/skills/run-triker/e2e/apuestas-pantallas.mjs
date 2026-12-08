@@ -189,7 +189,7 @@ try {
     // Como hace el servidor al eliminar: el eliminado ya no decide.
     Object.assign(yo, { fichas: 0, eliminado: true, puesto: 4, wantsToContinue: true });
   }, '.results-view .rs-titular');
-  ok(/Eliminado · 4º/.test(limpio(await ana.textContent('.rs-mine'))), 'los resultados dicen que estás eliminado y tu puesto');
+  ok(/Eliminado · acabas 4º en la partida/.test(limpio(await ana.textContent('.rs-mine'))), 'los resultados dicen que estás eliminado y tu puesto en la partida, no el de la mano');
   ok(await ana.locator('.continue-buttons .btn-primary:has-text("Siguiente ronda")').count() === 0, 'no te ofrecen otra ronda');
   ok(await ana.locator('.results-view button:has-text("Salir de la mesa")').count() === 1, 'sí salir de la mesa');
   ok(/Esperando a los demás jugadores/.test(limpio(await ana.textContent('.continue-section'))), 'y esperas a los que siguen jugando');
