@@ -158,6 +158,7 @@ published web; game changes reach it through `srv`, without a new app version.
   `adb shell am start -a android.intent.action.VIEW -d <link> com.angelgf.triker.debug`.
 - AdMob ids are per build type (`src/debug` has Google's test ids, `src/release` the real ones)
   and debug builds install as `com.angelgf.triker.debug`, next to the Play one.
+  A release build installed over USB (no installer on record) also requests Google's test interstitial: `installedWithoutStore()` in `MainActivity.kt`, logged as «Instalador: …» under the `Triker` tag. Viewing or tapping your own real ads is invalid traffic in AdMob. A copy installed from Play, internal testing included, serves real ads.
 - The debug WebView accepts remote debugging: `adb forward tcp:9333
   localabstract:webview_devtools_remote_<pid>` and drive it over CDP. That is how offline start,
   renderer crashes and the consent form were checked on the emulator.
