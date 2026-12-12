@@ -22,6 +22,10 @@ android/playstore/fuentes/
 └─ capture_screenshots.py    Regenera las capturas (Playwright + Chrome)
 ```
 
+> Desde el 2026-12-12 la ficha lleva las capturas con titular (5 × 1080×2160):
+> `screenshots/generar/componer.mjs` las monta a partir de las pantallas sin titular de
+> `screenshots/generar/crudas/` y las deja en `../listing/es-ES/images/phoneScreenshots/`.
+
 ## Requisitos gráficos de Google Play (cumplidos)
 
 | Recurso | Requisito Play | Este paquete |
