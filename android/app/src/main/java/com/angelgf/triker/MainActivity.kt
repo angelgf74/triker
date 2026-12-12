@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.util.TypedValue
@@ -51,6 +52,33 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "Triker"
+
+        // Intersticial de prueba de Google, para una release instalada por USB. La
+        // compilación de debug ya trae los ids de prueba en src/debug/res/values/ads.xml.
+        private const val TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+    }
+
+    /**
+     * La copia no tiene instalador registrado, o es el de adb: se instaló por USB para
+     * probarla y no desde una tienda. Entonces pide el intersticial de prueba, porque ver
+     * o tocar anuncios reales propios cuenta como tráfico no válido en AdMob. Ante la duda
+     * responde false (anuncios reales).
+     */
+    private fun installedWithoutStore(): Boolean {
+        val installer = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                packageManager.getInstallSourceInfo(packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getInstallerPackageName(packageName)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Instalador: no se pudo leer", e)
+            return false
+        }
+        val none = installer.isNullOrEmpty() || installer == "com.android.shell"
+        Log.i(TAG, "Instalador: $installer" + if (none) " (anuncios de prueba)" else "")
+        return none
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +86,10 @@ class MainActivity : ComponentActivity() {
         appUrl = getString(R.string.app_url)
 
         // Nada de AdMob hasta que haya consentimiento (ver AdsConsent).
-        ads = InterstitialAdManager(this, getString(R.string.admob_interstitial_id))
+        ads = InterstitialAdManager(
+            this,
+            if (installedWithoutStore()) TEST_INTERSTITIAL_ID else getString(R.string.admob_interstitial_id),
+        )
         consent = AdsConsent(
             activity = this,
             alPoderPedirAnuncios = {
